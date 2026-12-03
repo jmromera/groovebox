@@ -93,9 +93,69 @@ Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer 
 **Bloquea:** nada (implementada con A)
 **Estado:** Abierta, implementada con mi propuesta
 
+### D11. ¿Con qué se cambia la velocidad y el tono de la canción?
+
+- **A. Signalsmith Stretch (MIT, WASM) sobre un AudioContext nativo que compartimos con Tone** (mi propuesta): en la prueba aislada dio tono y velocidad independientes con precisión, bucle A-B estable y arranque programado al reloj de audio. Detalles en el [ADR 0005](adr/0005-time-stretch-signalsmith-y-contexto-nativo.md).
+- B. `Tone.GrainPlayer`: sin dependencias, pero con artefactos audibles en música real y sin bucle de calidad.
+- C. `<audio>` con `preservesPitch` + `Tone.PitchShift`: el tono suena metálico y el bucle A-B no es preciso.
+
+**Bloquea:** P8 (todo el modo canción)
+**Estado:** Abierta
+**ADR:** [0005](adr/0005-time-stretch-signalsmith-y-contexto-nativo.md) (Propuesto)
+
+### D12. ¿Cómo se obtiene el BPM de la canción?
+
+- **A. Estimación automática al cargar (`web-audio-beat-detector`, MIT) y corrección a mano (escribir, ×2/÷2, Tap)** (mi propuesta): casi siempre acierta o se queda cerca. En la prueba dio 118 en una pista de 120, así que la corrección hace falta.
+- B. Solo a mano: sin dependencia, pero obliga a saber el BPM o a hacer Tap siempre.
+
+**Bloquea:** P8 (Sync)
+**Estado:** Abierta
+
+### D13. ¿Cómo se quita la voz?
+
+- **A. Cancelación del centro (L − R) conservando los graves por debajo de ~150 Hz, con un knob de cantidad** (mi propuesta): la voz suele ir centrada; conservar los graves evita que desaparezcan el bombo y el bajo, que también van al centro.
+- B. L − R a secas: más simple, pero el resultado se queda sin graves.
+- C. Esperar a Demucs (fase 3): mucho mejor, pero necesita el servidor local.
+
+**Bloquea:** P8 (quitar voz)
+**Estado:** Abierta
+
+### D14. ¿La canción tiene su propio filtro?
+
+- **A. Sí, un knob de filtro DJ solo para la canción; el filtro maestro sigue afectando a todo** (mi propuesta): permite filtrar la canción y dejar la mesa limpia por encima, que es lo típico al mezclar.
+- B. No, solo el filtro maestro: más simple, pero filtra también la mesa.
+
+**Bloquea:** P8 (panel de la canción)
+**Estado:** Abierta
+
+### D15. Al sincronizar, ¿quién sigue a quién?
+
+- **A. La mesa sigue a la canción: BPM de la mesa = BPM de la canción × velocidad** (mi propuesta): es lo que pediste en el plan inicial ("sincronizar el BPM de la mesa con la canción") y cambiar la velocidad de la canción arrastra a la mesa.
+- B. La canción sigue a la mesa: la velocidad de la canción se ajusta al BPM de la mesa.
+
+**Bloquea:** P8 (Sync)
+**Estado:** Abierta
+
+### D16. ¿Se guarda la canción entre visitas?
+
+- **A. No en esta fase; se guarda solo la sesión de la mesa** (mi propuesta): una canción ocupa varios MB y localStorage no da; habría que usar IndexedDB. Va a "Después".
+- B. Sí, en IndexedDB, con sus ajustes (velocidad, tono, A-B, BPM).
+
+**Bloquea:** nada
+**Estado:** Abierta
+
+### D17. ¿Hay una duración máxima?
+
+- **A. 12 minutos** (mi propuesta): una canción decodificada ocupa ~10 MB por minuto y el motor de stretch guarda otra copia; 12 min son ~250 MB, ya justos en un móvil.
+- B. Sin límite: riesgo de que el móvil cierre la pestaña con archivos largos.
+
+**Bloquea:** nada
+**Estado:** Abierta
+
 ## Tus manos
 
 - [ ] Confirmar o cambiar D4–D7, D9 y D10 (comportamientos ya implementados con mi propuesta).
+- [ ] Decidir D11–D17 (fase 2). D11 es la que bloquea todo el modo canción.
 
 ## Pasos
 
@@ -109,6 +169,7 @@ Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer 
 | P5 | Efectos, volumen general, aspecto, bola de discoteca y README | Hecho y comprobado | – | build, capturas de escritorio y móvil; CA8 escuchada y aprobada por el usuario |
 | P6 | Guardar la sesión y atajos de transporte ([spec](../specs/sesion-y-atajos.md)) | Hecho y comprobado | D9, D10 | 50 tests en verde; en Chromium se monta una sesión, se recarga y vuelve igual (pads, mutes, knobs, BPM, eco a tempo y loop sonando); Espacio y R funcionan y se ignoran al escribir |
 | P7 | Compensar la latencia de salida al grabar ([spec](../specs/latencia-grabacion.md)) | Hecho y comprobado | – | 6 tests nuevos (56 en total); en Chromium la grabación sigue funcionando y usa la latencia que informa el navegador |
+| P8 | Fase 2: modo canción ([spec](../specs/fase2-modo-cancion.md)) | Esperando D11–D15 | D11–D17 | tests de la lógica de tiempo/BPM + pruebas en el navegador + escucha del usuario |
 
 Estados: `No empezado` · `Esperando <Dn / tus manos>` · `En curso` · `Hecho y comprobado`
 
@@ -165,3 +226,15 @@ Estados: `No empezado` · `Esperando <Dn / tus manos>` · `En curso` · `Hecho y
 - Comprobado: `npm test` (56) y `npm run build` en verde; en Chromium la grabación funciona. Ese Chromium no informa `outputLatency`; no lo he podido probar con auriculares Bluetooth.
 - Decisiones nuevas: ninguna (seguía la propuesta de "Después").
 - Siguiente: spec de la fase 2 (modo canción).
+
+### 2026-12-03 (preparación de la fase 2)
+
+- Hecho: spec de la fase 2 en borrador, ADR 0005 propuesto y decisiones D11–D17.
+- Comprobado: prueba aislada en el scratchpad (Chromium, pista sintética). Con Signalsmith Stretch:
+  - +2 semitonos dan 495 Hz frente a 494 esperados;
+  - la velocidad 0,75 mide 0,75 sin cambiar el tono;
+  - el bucle 1–2 s es estable y el arranque programado funciona.
+  
+  Tone sigue funcionando sobre un AudioContext nativo (reverb, FM, ruido). El detector de BPM dio 118 en una pista de 120.
+- Decisiones nuevas: D11–D17.
+- Siguiente: que decidas D11–D17; luego implementar P8.
