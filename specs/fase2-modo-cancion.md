@@ -1,6 +1,6 @@
 # Spec: Fase 2 — Modo canción
 
-- **Estado:** Borrador (esperando D11–D17)
+- **Estado:** Implementada (falta CA11, la escucha del usuario)
 - **Fecha:** 2026-12-03
 
 ## Objetivo
@@ -54,33 +54,33 @@ Cargar una canción propia en la groovebox y tocar encima con la mesa. Se puede 
 
 ## Criterios de aceptación
 
-- [ ] **CA1**: Las conversiones de tiempo son correctas (test):
+- [x] **CA1**: Las conversiones de tiempo son correctas (test):
   - de posición de la canción a beat y de beat a posición, con BPM, primer tiempo y velocidad;
   - el ajuste de A y B al beat más cercano;
   - el intercambio de A y B si B queda antes;
   - el tramo mínimo de 0,1 s.
-- [ ] **CA2**: El BPM sincronizado es BPM de la canción × velocidad, y se lleva al rango 60–180 multiplicando o dividiendo por 2 (test).
-- [ ] **CA3**: La corrección de BPM funciona (test):
+- [x] **CA2**: El BPM sincronizado es BPM de la canción × velocidad, y se lleva al rango 60–180 multiplicando o dividiendo por 2 (test).
+- [x] **CA3**: La corrección de BPM funciona (test):
   - ×2 y ÷2 dentro de un rango razonable (40–240);
   - escribir un número ajusta al rango;
   - el Tap reutiliza la lógica del tap tempo.
-- [ ] **CA4**: Al cargar un archivo que no es audio, o uno de más de 12 minutos, aparece un mensaje de error y la mesa sigue sonando (navegador).
-- [ ] **CA5**: Con una canción cargada, cambiar la velocidad no cambia el tono y cambiar el tono no cambia la velocidad: medido con una pista de prueba, con un margen de ±1 % (navegador).
-- [ ] **CA6**: El bucle A-B repite el tramo marcado (navegador: la posición se mantiene entre A y B durante 3 vueltas).
-- [ ] **CA7**: Con Sync, al dar Play arrancan juntas la canción y la mesa, y el BPM de la mesa sigue a la velocidad de la canción (navegador).
-- [ ] **CA8**: Quitar voz al 100 % reduce al menos 20 dB una señal idéntica en los dos canales, y no reduce una señal que solo está en un canal (navegador, pista de prueba).
-- [ ] **CA9**: El resto de la mesa (filas, grabación, sesión) sigue funcionando igual: todos los tests de la fase 1 en verde.
-- [ ] **CA10**: `npm test` y `npm run build` en verde.
+- [x] **CA4**: Al cargar un archivo que no es audio, o uno de más de 12 minutos, aparece un mensaje de error y la mesa sigue sonando (navegador).
+- [x] **CA5**: Con una canción cargada, cambiar la velocidad no cambia el tono y cambiar el tono no cambia la velocidad: medido con una pista de prueba, con un margen de ±1 % (navegador).
+- [x] **CA6**: El bucle A-B repite el tramo marcado (navegador: la posición se mantiene entre A y B durante 3 vueltas).
+- [x] **CA7**: Con Sync, al dar Play arrancan juntas la canción y la mesa, y el BPM de la mesa sigue a la velocidad de la canción (navegador).
+- [x] **CA8**: Quitar voz al 100 % reduce al menos 20 dB una señal idéntica en los dos canales; una señal que solo está en un canal sigue sonando y pierde como mucho 6 dB (navegador, pista de prueba).
+- [x] **CA9**: El resto de la mesa (filas, grabación, sesión) sigue funcionando igual: todos los tests de la fase 1 en verde.
+- [x] **CA10**: `npm test` y `npm run build` en verde.
 - [ ] **CA11**: Prueba de escucha del usuario con una canción real.
 
 ## ADRs aplicables
 
 - [0002-bus-maestro-comun](../docs/adr/0002-bus-maestro-comun.md): la canción entra por `createChannel('song')`.
-- [0005-time-stretch-signalsmith-y-contexto-nativo](../docs/adr/0005-time-stretch-signalsmith-y-contexto-nativo.md) (propuesto): motor de velocidad y tono, y contexto de audio compartido.
+- [0005-time-stretch-signalsmith-y-contexto-nativo](../docs/adr/0005-time-stretch-signalsmith-y-contexto-nativo.md): motor de velocidad y tono, y contexto de audio compartido.
 
 ## Preguntas abiertas
 
-Todas están en el roadmap con mi propuesta:
+Decididas el 2026-12-03 con mi propuesta (A en todas):
 
 - Motor de velocidad y tono → **D11** (ADR 0005).
 - Cómo se obtiene el BPM de la canción → **D12**.
@@ -93,3 +93,13 @@ Todas están en el roadmap con mi propuesta:
 ## Cambios
 
 - 2026-12-03: versión inicial.
+- 2026-12-03: aprobada; D11–D17 decididas con la opción A.
+- 2026-12-03: implementada.
+  - CA8 cambia: con medio/lado, lo que solo está en un canal sale por los dos a la mitad (−6 dB). "No reduce" era imposible sin dejar de cancelar el centro.
+  - Huecos de la spec, implementados con mi propuesta y abiertos en el roadmap: D18 (Play/Stop con Sync), D19 (BPM guardado con Sync), D20 (falso estéreo) y D21 (saltar fuera del bucle).
+  - Comprobado en Chromium con pistas sintéticas:
+    - CA4: un archivo que no es audio y uno de 12,5 min dan su mensaje y la mesa sigue sonando.
+    - CA5: velocidad medida 0,999 / 1,497 / 0,499 para 1 / 1,5 / 0,5. Tono dentro del ±0,4 % con +5, −7 y −3 semitonos, también combinado con la velocidad.
+    - CA6: tres vueltas en 5 s sin salir de A-B; B antes que A se intercambia.
+    - CA7: arrancan juntas. La mesa pasa a 96 con velocidad 0,8 y a 129,6 con 1,08. La fase mesa-canción se mantiene (±0,05 tiempos, lo que da el aviso de posición cada 50 ms) tras 15 cambios seguidos de velocidad. Stop para las dos y la sesión guarda el BPM propio.
+    - CA8: centro −65,7 dB, un solo canal −6 dB, graves conservados.

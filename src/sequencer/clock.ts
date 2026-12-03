@@ -1,6 +1,6 @@
 import * as Tone from "tone";
 import { floatStepFromTicks, stepFromTicks, stepPosition, type StepPos } from "./steps";
-import { BPM_DEFAULT, clampBpm } from "./tapTempo";
+import { BPM_DEFAULT, BPM_MAX, BPM_MIN, clampBpm } from "./tapTempo";
 
 export type StepListener = (pos: StepPos, time: number) => void;
 
@@ -43,10 +43,11 @@ export class Clock {
     return this._running;
   }
 
-  start(): void {
+  /** Arranca ya, o en un instante del reloj de audio (para empezar a la vez que la canción). */
+  start(at?: number): void {
     if (this._running) return;
     this._running = true;
-    this.transport.start("+0.05");
+    this.transport.start(at ?? "+0.05");
   }
 
   /** Para y rebobina a 0. */
@@ -58,14 +59,31 @@ export class Clock {
     for (const l of this.stopListeners) l();
   }
 
+  /** BPM con dos decimales como mucho (con Sync puede no ser entero). */
   get bpm(): number {
-    return Math.round(this.transport.bpm.value);
+    return Math.round(this.transport.bpm.value * 100) / 100;
   }
 
   setBpm(bpm: number): number {
     const v = clampBpm(bpm);
     this.transport.bpm.value = v;
     return v;
+  }
+
+  /**
+   * BPM exacto, sin redondear, opcionalmente en un instante del reloj de audio: la mesa
+   * sincronizada cambia de tempo en el mismo instante que la canción.
+   */
+  setExactBpm(bpm: number, at?: number): number {
+    const v = Math.min(BPM_MAX, Math.max(BPM_MIN, bpm));
+    if (at === undefined) this.transport.bpm.value = v;
+    else this.transport.bpm.setValueAtTime(v, at);
+    return v;
+  }
+
+  /** Próximo inicio de compás de la mesa, en tiempo de audio. */
+  nextBarTime(): number {
+    return this.transport.nextSubdivision("1m");
   }
 
   /** Duración de una semicorchea en segundos. */

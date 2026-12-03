@@ -1,5 +1,5 @@
 import * as Tone from "tone";
-import { djFilterFreqs } from "./djFilter";
+import { DjFilter } from "./djFilterNode";
 
 /**
  * Bus maestro común (ADR 0002). Toda fuente de audio entra por un Channel.
@@ -61,8 +61,7 @@ export class Channel {
 
 export class MasterBus {
   private readonly sum = new Tone.Gain(1);
-  private readonly hp = new Tone.Filter({ type: "highpass", frequency: 20, rolloff: -24, Q: 1 });
-  private readonly lp = new Tone.Filter({ type: "lowpass", frequency: 20000, rolloff: -24, Q: 1 });
+  private readonly filter = new DjFilter();
   private readonly reverb = new Tone.Reverb({ decay: 2.6, preDelay: 0.02, wet: 0.18 });
   private readonly limiter = new Tone.Limiter(-1);
   private readonly master = new Tone.Volume(0);
@@ -73,7 +72,8 @@ export class MasterBus {
   readonly ready: Promise<void>;
 
   constructor() {
-    this.sum.chain(this.hp, this.lp, this.reverb, this.limiter, this.master, Tone.getDestination());
+    this.sum.connect(this.filter.input);
+    this.filter.output.chain(this.reverb, this.limiter, this.master, Tone.getDestination());
     this.ready = this.reverb.ready;
   }
 
@@ -90,12 +90,7 @@ export class MasterBus {
 
   /** Knob DJ: -1 paso bajo, 0 sin filtro, +1 paso alto. */
   setFilter(v: number): void {
-    const { lp, hp } = djFilterFreqs(v);
-    const q = Math.abs(v) < 0.04 ? 1 : 1 + 5 * Math.abs(v);
-    this.lp.frequency.rampTo(lp, 0.05);
-    this.hp.frequency.rampTo(hp, 0.05);
-    this.lp.Q.rampTo(v < 0 ? q : 1, 0.05);
-    this.hp.Q.rampTo(v > 0 ? q : 1, 0.05);
+    this.filter.set(v);
   }
 
   /** Volumen general en dB (-Infinity = silencio). */

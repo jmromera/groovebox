@@ -11,7 +11,9 @@
     "test:watch": "node scripts/vitest.mjs"
   },
   "dependencies": {
-    "tone": "^15.1.22"
+    "signalsmith-stretch": "^1.3.2",
+    "tone": "^15.1.22",
+    "web-audio-beat-detector": "^8.2.39"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

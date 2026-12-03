@@ -11,10 +11,14 @@ const ECHO_WET = 0.32;
  * porque los sintes monofónicos fallan si se disparan dos veces en el mismo instante.
  */
 export interface Engine {
+  /** AudioContext nativo compartido por Tone y los nodos propios (ADR 0005). */
+  context: AudioContext;
   bus: MasterBus;
   rowChannels: Record<RowId, Channel>;
   keysChannel: Channel;
   percChannel: Channel;
+  /** Canal de la canción (modo canción). */
+  songChannel: Channel;
   seq: { drums: DrumKit; bass: NoteInstrument; chords: NoteInstrument; melody: NoteInstrument };
   live: { keys: NoteInstrument; drums: DrumKit };
   loop: { keys: NoteInstrument; drums: DrumKit };
@@ -27,6 +31,10 @@ export interface Engine {
 
 /** Debe llamarse dentro de un gesto del usuario (desbloqueo de audio en iOS). */
 export async function createEngine(): Promise<Engine> {
+  // Contexto nativo compartido con Tone (ADR 0005): el time-stretch de la canción es un
+  // AudioWorkletNode y necesita el AudioContext real, no el envoltorio que usa Tone.
+  const native = new AudioContext({ latencyHint: "interactive" });
+  Tone.setContext(new Tone.Context(native));
   await Tone.start();
 
   const bus = new MasterBus();
@@ -39,12 +47,15 @@ export async function createEngine(): Promise<Engine> {
   const echo = new Tone.FeedbackDelay({ delayTime: "8n.", feedback: 0.35, wet: 0 });
   const keysChannel = bus.createChannel("keys", { insert: echo, volumeDb: -2 });
   const percChannel = bus.createChannel("perc", { volumeDb: 0 });
+  const songChannel = bus.createChannel("song", { volumeDb: -3 });
 
   const engine: Engine = {
+    context: native,
     bus,
     rowChannels,
     keysChannel,
     percChannel,
+    songChannel,
     seq: {
       drums: createDrumKit(rowChannels.drums.input),
       bass: createBass(rowChannels.bass.input),

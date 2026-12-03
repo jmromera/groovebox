@@ -15,6 +15,8 @@ export class TapTempo {
   constructor(
     private readonly resetAfterMs = 2000,
     private readonly maxTaps = 5,
+    /** Ajuste del resultado al rango (por defecto, el de la mesa). */
+    private readonly clamp: (bpm: number) => number = clampBpm,
   ) {}
 
   /** Registra un toque. Devuelve el BPM estimado o null si aún no hay dos toques. */
@@ -26,7 +28,7 @@ export class TapTempo {
     if (this.taps.length < 2) return null;
     const first = this.taps[0]!;
     const avgMs = (nowMs - first) / (this.taps.length - 1);
-    return clampBpm(60000 / avgMs);
+    return this.clamp(60000 / avgMs);
   }
 
   reset(): void {

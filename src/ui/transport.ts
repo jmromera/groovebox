@@ -2,8 +2,8 @@ import type { App } from "../app";
 import { BPM_MAX, BPM_MIN } from "../sequencer/tapTempo";
 import { h, onPress } from "./dom";
 
-const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
-const ICON_STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
+export const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+export const ICON_STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 
 export function createTransport(app: App): HTMLElement {
   const play = h("button", {
@@ -50,6 +50,15 @@ export function createTransport(app: App): HTMLElement {
     h("label", { class: "bpm__display" }, input, h("span", { class: "label" }, "BPM")),
     plus,
   );
+
+  // Con Sync el tempo lo marca la canción.
+  const lock = (locked: boolean) => {
+    for (const el of [input, minus, plus, tap]) (el as HTMLInputElement | HTMLButtonElement).disabled = locked;
+    input.step = locked ? "any" : "1";
+    bpm.classList.toggle("is-locked", locked);
+    bpm.title = locked ? "Sincronizado con la canción" : "";
+  };
+  app.on("bpmLock", lock);
 
   return h("div", { class: "transport" }, play, stop, bpm, tap);
 }

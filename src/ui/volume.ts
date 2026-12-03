@@ -11,6 +11,7 @@ const NAMES: Record<MixId, string> = {
   melody: "melodía",
   keys: "teclado",
   perc: "percusión",
+  song: "la canción",
 };
 
 const formatDb = (v: number) => (v <= MIN_DB ? "−∞" : `${v > 0 ? "+" : ""}${v.toFixed(0)} dB`);

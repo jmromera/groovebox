@@ -100,8 +100,8 @@ Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer 
 - C. `<audio>` con `preservesPitch` + `Tone.PitchShift`: el tono suena metálico y el bucle A-B no es preciso.
 
 **Bloquea:** P8 (todo el modo canción)
-**Estado:** Abierta
-**ADR:** [0005](adr/0005-time-stretch-signalsmith-y-contexto-nativo.md) (Propuesto)
+**Estado:** Decidida: A (2026-12-03)
+**ADR:** [0005](adr/0005-time-stretch-signalsmith-y-contexto-nativo.md) (Aceptado)
 
 ### D12. ¿Cómo se obtiene el BPM de la canción?
 
@@ -109,7 +109,7 @@ Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer 
 - B. Solo a mano: sin dependencia, pero obliga a saber el BPM o a hacer Tap siempre.
 
 **Bloquea:** P8 (Sync)
-**Estado:** Abierta
+**Estado:** Decidida: A (2026-12-03)
 
 ### D13. ¿Cómo se quita la voz?
 
@@ -118,7 +118,7 @@ Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer 
 - C. Esperar a Demucs (fase 3): mucho mejor, pero necesita el servidor local.
 
 **Bloquea:** P8 (quitar voz)
-**Estado:** Abierta
+**Estado:** Decidida: A (2026-12-03)
 
 ### D14. ¿La canción tiene su propio filtro?
 
@@ -126,7 +126,7 @@ Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer 
 - B. No, solo el filtro maestro: más simple, pero filtra también la mesa.
 
 **Bloquea:** P8 (panel de la canción)
-**Estado:** Abierta
+**Estado:** Decidida: A (2026-12-03)
 
 ### D15. Al sincronizar, ¿quién sigue a quién?
 
@@ -134,7 +134,7 @@ Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer 
 - B. La canción sigue a la mesa: la velocidad de la canción se ajusta al BPM de la mesa.
 
 **Bloquea:** P8 (Sync)
-**Estado:** Abierta
+**Estado:** Decidida: A (2026-12-03)
 
 ### D16. ¿Se guarda la canción entre visitas?
 
@@ -142,7 +142,7 @@ Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer 
 - B. Sí, en IndexedDB, con sus ajustes (velocidad, tono, A-B, BPM).
 
 **Bloquea:** nada
-**Estado:** Abierta
+**Estado:** Decidida: A (2026-12-03)
 
 ### D17. ¿Hay una duración máxima?
 
@@ -150,12 +150,48 @@ Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer 
 - B. Sin límite: riesgo de que el móvil cierre la pestaña con archivos largos.
 
 **Bloquea:** nada
-**Estado:** Abierta
+**Estado:** Decidida: A (2026-12-03)
+
+### D18. Con Sync, ¿cómo se relacionan los Play de la mesa y de la canción?
+
+- **A. Sync une los transportes** (mi propuesta, implementada):
+  - Play de la mesa o de la canción arranca las dos.
+  - Stop de la mesa para las dos.
+  - Pausa de la canción solo pausa la canción; la mesa sigue y puedes seguir tocando.
+  - Si la mesa ya suena y das Play a la canción, la canción entra en el siguiente compás de la mesa, desde el inicio del compás de la canción en el que estaba.
+- B. Cada Play es independiente y Sync solo iguala el BPM: no garantiza que los compases caigan juntos.
+
+**Bloquea:** nada (implementada con A)
+**Estado:** Abierta, implementada con mi propuesta
+
+### D19. Con Sync activo, ¿qué BPM se guarda en la sesión?
+
+- **A. El BPM que tenía la mesa antes de activar Sync** (mi propuesta, implementada): la canción no se guarda (D16), así que al volver la mesa recupera su tempo propio.
+- B. El BPM sincronizado: al volver, la mesa arranca al tempo de una canción que ya no está.
+
+**Bloquea:** nada (implementada con A)
+**Estado:** Abierta, implementada con mi propuesta
+
+### D20. ¿Una canción mono, o estéreo con los dos canales iguales, deja usar Quitar voz?
+
+- **A. No: se trata como mono, el knob se desactiva y se avisa** (mi propuesta, implementada): con los dos canales iguales, quitar el centro dejaría la canción en silencio.
+- B. Dejar el knob activo: al 100 % la canción desaparece.
+
+**Bloquea:** nada (implementada con A)
+**Estado:** Abierta, implementada con mi propuesta
+
+### D21. Con el bucle A-B activo, ¿qué pasa al saltar fuera del tramo?
+
+- **A. Se apaga el bucle y se conservan A y B; Bucle lo vuelve a activar** (mi propuesta, implementada): si buscas otra parte de la canción, es que quieres salir del bucle.
+- B. El salto se ignora y sigue el bucle: la barra no responde, parece un fallo.
+
+**Bloquea:** nada (implementada con A)
+**Estado:** Abierta, implementada con mi propuesta
 
 ## Tus manos
 
 - [ ] Confirmar o cambiar D4–D7, D9 y D10 (comportamientos ya implementados con mi propuesta).
-- [ ] Decidir D11–D17 (fase 2). D11 es la que bloquea todo el modo canción.
+- [ ] Confirmar o cambiar D18–D21 (modo canción, implementados con mi propuesta).
 
 ## Pasos
 
@@ -169,7 +205,7 @@ Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer 
 | P5 | Efectos, volumen general, aspecto, bola de discoteca y README | Hecho y comprobado | – | build, capturas de escritorio y móvil; CA8 escuchada y aprobada por el usuario |
 | P6 | Guardar la sesión y atajos de transporte ([spec](../specs/sesion-y-atajos.md)) | Hecho y comprobado | D9, D10 | 50 tests en verde; en Chromium se monta una sesión, se recarga y vuelve igual (pads, mutes, knobs, BPM, eco a tempo y loop sonando); Espacio y R funcionan y se ignoran al escribir |
 | P7 | Compensar la latencia de salida al grabar ([spec](../specs/latencia-grabacion.md)) | Hecho y comprobado | – | 6 tests nuevos (56 en total); en Chromium la grabación sigue funcionando y usa la latencia que informa el navegador |
-| P8 | Fase 2: modo canción ([spec](../specs/fase2-modo-cancion.md)) | Esperando D11–D15 | D11–D17 | tests de la lógica de tiempo/BPM + pruebas en el navegador + escucha del usuario |
+| P8 | Fase 2: modo canción ([spec](../specs/fase2-modo-cancion.md)) | Hecho; falta tu escucha (CA11) | D11–D17 | tests de la lógica de tiempo/BPM + pruebas en el navegador + escucha del usuario |
 
 Estados: `No empezado` · `Esperando <Dn / tus manos>` · `En curso` · `Hecho y comprobado`
 
@@ -238,3 +274,15 @@ Estados: `No empezado` · `Esperando <Dn / tus manos>` · `En curso` · `Hecho y
   Tone sigue funcionando sobre un AudioContext nativo (reverb, FM, ruido). El detector de BPM dio 118 en una pista de 120.
 - Decisiones nuevas: D11–D17.
 - Siguiente: que decidas D11–D17; luego implementar P8.
+
+### 2026-12-03 (modo canción)
+
+- Hecho: P8. Panel **Canción** con:
+  - carga por botón o arrastrando un archivo;
+  - velocidad y tono independientes (Signalsmith Stretch, ADR 0005);
+  - filtro propio, quitar voz (medio/lado conservando graves) y volumen;
+  - BPM estimado y corregible (escribir, ×2, ÷2, Tap, ◀◀ ◀ ▶ ▶▶ para el primer tiempo);
+  - bucle A-B y Sync con la mesa.
+- Comprobado: 78 tests en verde, build en verde y CA4–CA8 medidos en Chromium (detalle en la spec). El build de producción carga el worklet y el detector.
+- Decisiones nuevas: D18–D21 (huecos de la spec, implementados con mi propuesta).
+- Siguiente: que escuches una canción real (CA11) y confirmes D18–D21.

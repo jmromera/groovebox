@@ -13,12 +13,13 @@ import { LoopRecorder, type RecordedEvent, type RecStatus } from "./sequencer/re
 import type { StepPos } from "./sequencer/steps";
 import { compensateStep, outputLatencySeconds } from "./sequencer/latency";
 import { TapTempo } from "./sequencer/tapTempo";
+import { Song, type SongHost } from "./song/song";
 
 
 export type RowsState = Record<RowId, RowState>;
 
 /** Canales con volumen propio en la mesa. */
-export type MixId = RowId | "keys" | "perc";
+export type MixId = RowId | "keys" | "perc" | "song";
 
 export interface RecState {
   status: RecStatus;
@@ -31,6 +32,8 @@ interface AppEvents extends Record<string, unknown> {
   rows: RowsState;
   transport: boolean;
   bpm: number;
+  /** El BPM lo marca la canción (Sync) y no se puede cambiar a mano. */
+  bpmLock: boolean;
   rec: RecState;
   /** Cualquier cambio que deba guardarse en la sesión. */
   changed: void;
@@ -43,7 +46,7 @@ const GATE = 0.92;
 /**
  * Controlador: une reloj, filas, grabador y motor. La UI solo habla con esta clase.
  */
-export class App extends Emitter<AppEvents> {
+export class App extends Emitter<AppEvents> implements SongHost {
   readonly patterns: RowPatterns = loadPatterns();
   readonly clock = new Clock();
   private rows: RowsState = Object.fromEntries(ROW_IDS.map((r) => [r, EMPTY_ROW])) as RowsState;
@@ -52,9 +55,15 @@ export class App extends Emitter<AppEvents> {
   private readonly tapper = new TapTempo();
   private lastRec: RecState = { status: "idle", hasLoop: false };
   private fx = { filter: 0, reverb: 0.18, echo: false };
+  readonly song: Song;
 
   constructor(readonly engine: Engine) {
     super();
+    this.song = new Song(engine.context, engine.songChannel, this);
+    let locked = false;
+    this.song.on("state", (s) => {
+      if (s.synced !== locked) this.emit("bpmLock", (locked = s.synced));
+    });
     this.clock.onStep((pos, time) => this.tick(pos, time));
     this.clock.onStop(() => this.handleStop());
     // El eco se creó antes que el reloj (a 120 BPM, el valor por defecto de Tone).
@@ -124,6 +133,7 @@ export class App extends Emitter<AppEvents> {
     this.emit("rows", this.rows);
     this.emit("transport", false);
     this.emitRec();
+    this.song.onTableStop();
   }
 
   // ── Transporte ───────────────────────────────────────────────────────
@@ -133,8 +143,27 @@ export class App extends Emitter<AppEvents> {
   }
 
   play(): void {
-    this.clock.start();
+    if (this.running) return;
+    // Con Sync, la mesa y la canción arrancan juntas (D18).
+    if (this.song.syncActive) this.song.startTogether();
+    else this.startTable();
+  }
+
+  /** Arranca la mesa ya o en un instante del reloj de audio. */
+  startTable(at?: number): void {
+    if (this.running) return;
+    this.clock.start(at);
     this.emit("transport", true);
+  }
+
+  get bpmLocked(): boolean {
+    return this.song.state.synced;
+  }
+
+  /** Lo llama la canción al cambiar el BPM sincronizado. */
+  tableBpmChanged(): void {
+    this.engine.syncEcho();
+    this.emit("bpm", this.clock.bpm);
   }
 
   stop(): void {
@@ -147,6 +176,7 @@ export class App extends Emitter<AppEvents> {
   }
 
   setBpm(bpm: number): void {
+    if (this.bpmLocked) return;
     const v = this.clock.setBpm(bpm);
     this.engine.syncEcho();
     this.emit("bpm", v);
@@ -154,6 +184,7 @@ export class App extends Emitter<AppEvents> {
   }
 
   tap(): void {
+    if (this.bpmLocked) return;
     const bpm = this.tapper.tap(performance.now());
     if (bpm !== null) this.setBpm(bpm);
   }
@@ -173,6 +204,7 @@ export class App extends Emitter<AppEvents> {
   private channel(id: MixId) {
     if (id === "keys") return this.engine.keysChannel;
     if (id === "perc") return this.engine.percChannel;
+    if (id === "song") return this.engine.songChannel;
     return this.engine.rowChannels[id];
   }
 
@@ -324,7 +356,8 @@ export class App extends Emitter<AppEvents> {
       ]),
     ) as Session["rows"];
     return {
-      bpm: this.clock.bpm,
+      // Con Sync se guarda el tempo propio de la mesa: la canción no se guarda (D16, D19).
+      bpm: this.song.tableOwnBpm ?? this.clock.bpm,
       rows,
       keysVolume: this.getVolume("keys"),
       percVolume: this.getVolume("perc"),

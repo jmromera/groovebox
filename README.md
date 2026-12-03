@@ -21,6 +21,10 @@ No hay que instalar nada: pulsa **ON**, luego **Play**, y empieza a encender pad
 - **Teclado y percusión en directo.** 8 notas de la pentatónica (no hay ninguna que desafine) y 4 golpes: bombo, caja, platillo y palmada.
 - **Grabación de loops.** Graba 2 compases de lo que toques, ajustado a semicorcheas, y lo repite. Puedes grabar encima tantas veces como quieras.
 - **Efectos.** Filtro de DJ (graves ↔ agudos), reverb, eco para el teclado y volumen por canal y general.
+- **Modo canción.** Carga una canción tuya y toca encima:
+  - cambia la velocidad sin cambiar el tono, o el tono sin cambiar la velocidad;
+  - fíltrala, repite un trozo (A-B) o quítale la voz;
+  - con **Sync**, la mesa se pone a su tempo y arrancan juntas.
 - **Se acuerda de todo.** Al volver, la mesa está como la dejaste.
 - **Sin samples.** Cada sonido se sintetiza en el momento con [Tone.js](https://tonejs.github.io/).
 
@@ -37,6 +41,23 @@ No hay que instalar nada: pulsa **ON**, luego **Play**, y empieza a encender pad
 | **Borrar** | Vacía el loop grabado. |
 | **Filtro** | Hacia la izquierda deja solo los graves, hacia la derecha solo los agudos y en el centro no filtra. |
 | **Reverb**, **Eco teclado**, **Volumen** | Cantidad de reverb, eco para lo que toques en el teclado y volumen general. |
+
+### Canción
+
+Carga un archivo de audio (MP3, WAV, OGG, M4A…; hasta 12 minutos) con **Cargar canción…** o arrastrándolo al panel **Canción**. La canción no se guarda entre visitas.
+
+| Control | Qué hace |
+|---|---|
+| **Play / Pausa** y barra | Reproduce la canción. Pulsa o arrastra la barra para saltar. |
+| **Vel** | Velocidad del 50 % al 150 % sin cambiar el tono. |
+| **Tono** | De −12 a +12 semitonos sin cambiar la velocidad. |
+| **Filtro** | Filtro de DJ solo para la canción. El de **Efectos** sigue afectando a todo. |
+| **Quitar voz** | Quita lo que suena igual en los dos canales, que suele ser la voz, y conserva bombo y bajo. En canciones mono no tiene efecto. |
+| **Vol** | Volumen de la canción. |
+| **BPM** | Tempo de la canción. Al cargarla se estima solo ("estimado"); si no acierta, escríbelo, usa **×2** / **÷2** o pulsa **Tap** al ritmo. |
+| **◀◀ ◀ ▶ ▶▶** | Mueven el primer tiempo: ±1 tiempo, o ±10 ms para afinar, hasta que el compás de la mesa caiga donde toca. |
+| **Sync** | La mesa toma el tempo de la canción multiplicado por su velocidad, y lo sigue si cambias la velocidad. Play de cualquiera arranca las dos a compás y Stop las para. Mientras está activo, el BPM de la mesa no se puede cambiar. |
+| **A**, **B**, **Bucle** | A y B marcan el tramo en la posición actual (con Sync, en el tiempo más cercano) y empiezan a repetirlo. Bucle lo activa o desactiva. Saltar fuera del tramo lo desactiva. |
 
 **Tu sesión se guarda sola** en el navegador: al volver y pulsar ON, la mesa está como la dejaste (pads, volúmenes, efectos, tempo y loop grabado), parada hasta que des Play.
 
@@ -72,6 +93,7 @@ Cada push a `main` pasa los tests y, si están en verde, publica la web en GitHu
 - **Un bus maestro común.** Todo el audio entra por canales con volumen y mute, y después pasa por el filtro, la reverb, el limiter y el volumen general.
 - **El paso actual se calcula a partir de los ticks del transporte de Tone.** Por eso los patrones de 4 compases siguen alineados con los acordes aunque cambies de variación a mitad.
 - **Los patrones son texto.** `x` es un golpe, `.` un silencio y `-` mantiene la nota; las notas van como grados relativos al acorde. Para añadir una variación basta con escribir una línea en [`src/patterns/`](src/patterns/). El formato está en [`types.ts`](src/patterns/types.ts).
+- **La canción usa [Signalsmith Stretch](https://signalsmith-audio.co.uk/code/stretch/)** (WASM en un AudioWorklet) para la velocidad y el tono, y [web-audio-beat-detector](https://github.com/chrisguttandin/web-audio-beat-detector) para estimar el BPM. Comparte con Tone un AudioContext nativo, así que la mesa y la canción arrancan en el mismo instante del reloj de audio.
 - **La lógica musical no depende de Tone.** El parseo, el cálculo de pasos, la cuantización y el grabador se prueban con Vitest, sin navegador.
 
 ```
@@ -79,6 +101,7 @@ src/
   audio/       bus maestro, motor e instrumentos sintetizados
   sequencer/   reloj, cálculo de pasos, cuantización, grabador, tap tempo
   patterns/    teoría (La menor) y patrones como texto
+  song/        modo canción: reproductor, BPM, bucle A-B y Sync
   ui/          interfaz
   app.ts       controlador que une todo
 tests/         tests de la lógica pura
@@ -86,9 +109,7 @@ docs/          decisiones de arquitectura (adr/) y roadmap
 specs/         especificación de cada fase
 ```
 
-Las decisiones de diseño están en [`docs/adr/`](docs/adr/) y lo que viene después, en el [roadmap](docs/roadmap.md):
-- un **modo canción** para cargar un audio y cambiarle velocidad, tono y filtro, hacer bucles A-B, quitar la voz y sincronizarlo con la mesa;
-- un **importador local** de audio.
+Las decisiones de diseño están en [`docs/adr/`](docs/adr/) y lo que viene después, en el [roadmap](docs/roadmap.md): un **importador local** de audio.
 
 ## Licencia
 

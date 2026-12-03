@@ -1,6 +1,6 @@
 # 0005. Time-stretch con Signalsmith Stretch sobre un AudioContext nativo compartido con Tone
 
-- **Estado:** Propuesto
+- **Estado:** Aceptado
 - **Fecha:** 2026-12-03
 - **Sustituye a:** –
 - **Origen:** D11 del roadmap; spec [fase2-modo-cancion](../../specs/fase2-modo-cancion.md)

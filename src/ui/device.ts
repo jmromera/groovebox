@@ -5,6 +5,7 @@ import { createFx } from "./fx";
 import { createPerform } from "./perform";
 import { createRows } from "./rows";
 import { bindShortcuts } from "./shortcuts";
+import { createSong } from "./song";
 import { createLeds, createTransport } from "./transport";
 
 function brand(app: App): HTMLElement {
@@ -22,6 +23,7 @@ export function mountDevice(root: HTMLElement, app: App): void {
     createLeds(app),
     h("div", { class: "main" }, createRows(app), createFx(app)),
     perform.el,
+    createSong(app),
   );
   root.replaceChildren(device);
   bindShortcuts(app, perform);
