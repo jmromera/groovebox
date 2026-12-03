@@ -65,14 +65,37 @@ export interface SongHost {
   readonly running: boolean;
   /** Arranca la mesa en un instante del reloj de audio. */
   startTable(at: number): void;
-  /** El BPM de la mesa ha cambiado por la sincronización. */
-  tableBpmChanged(): void;
+  /** El BPM de la mesa cambia por la sincronización (puede estar programado para dentro de unos ms). */
+  tableBpmChanged(bpm?: number): void;
 }
 
 const NUDGE_FINE_S = 0.01;
 /** Tramo que analiza el detector en canciones largas: rápido y suficiente. */
 const DETECT_WINDOW_S = 30;
 const DEFAULT_SONG_BPM = 120;
+const PROBE_TIMEOUT_MS = 3000;
+
+/**
+ * Duración leída de los metadatos, sin decodificar (D17: una canción de una hora ocupa más
+ * de 1 GB decodificada). null si el navegador no la da: entonces se decide tras decodificar.
+ */
+function probeDuration(file: File): Promise<number | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const audio = new Audio();
+    const done = (d: number | null) => {
+      clearTimeout(timer);
+      audio.removeAttribute("src");
+      URL.revokeObjectURL(url);
+      resolve(d);
+    };
+    const timer = setTimeout(() => done(null), PROBE_TIMEOUT_MS);
+    audio.preload = "metadata";
+    audio.onloadedmetadata = () => done(Number.isFinite(audio.duration) ? audio.duration : null);
+    audio.onerror = () => done(null);
+    audio.src = url;
+  });
+}
 
 /**
  * Modo canción (spec fase2-modo-cancion): carga, reproducción, BPM, bucle A-B y Sync.
@@ -148,6 +171,18 @@ export class Song extends Emitter<SongEvents> {
     this.pause();
     const prevName = this.s.name;
     this.set({ status: "loading", name: file.name, message: null });
+    const tooLong = () =>
+      this.set({
+        status: this.player ? "ready" : "empty",
+        name: this.player ? prevName : "",
+        message: `«${file.name}» dura más de 12 minutos: es demasiado larga para cargarla entera.`,
+      });
+    const probed = await probeDuration(file);
+    if (id !== this.loadId) return;
+    if (probed !== null && probed > MAX_SONG_S) {
+      tooLong();
+      return;
+    }
     let buffer: AudioBuffer;
     try {
       buffer = await this.ctx.decodeAudioData(await file.arrayBuffer());
@@ -162,11 +197,7 @@ export class Song extends Emitter<SongEvents> {
     }
     if (id !== this.loadId) return;
     if (buffer.duration > MAX_SONG_S) {
-      this.set({
-        status: this.player ? "ready" : "empty",
-        name: this.player ? prevName : "",
-        message: `«${file.name}» dura más de 12 minutos: es demasiado larga para cargarla entera.`,
-      });
+      tooLong();
       return;
     }
 
@@ -434,7 +465,7 @@ export class Song extends Emitter<SongEvents> {
 
   private applySyncBpm(at?: number): void {
     if (!this.s.synced) return;
-    this.host.clock.setExactBpm(this.s.syncBpm, at);
-    this.host.tableBpmChanged();
+    const bpm = this.host.clock.setExactBpm(this.s.syncBpm, at);
+    this.host.tableBpmChanged(bpm);
   }
 }

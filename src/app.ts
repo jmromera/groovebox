@@ -161,9 +161,9 @@ export class App extends Emitter<AppEvents> implements SongHost {
   }
 
   /** Lo llama la canción al cambiar el BPM sincronizado. */
-  tableBpmChanged(): void {
-    this.engine.syncEcho();
-    this.emit("bpm", this.clock.bpm);
+  tableBpmChanged(bpm = this.clock.bpm): void {
+    this.engine.syncEcho(bpm);
+    this.emit("bpm", Math.round(bpm * 100) / 100);
   }
 
   stop(): void {

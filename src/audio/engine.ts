@@ -24,7 +24,8 @@ export interface Engine {
   loop: { keys: NoteInstrument; drums: DrumKit };
   setEcho(on: boolean): void;
   /** Reajusta el eco al tempo actual (corchea con puntillo). */
-  syncEcho(): void;
+  /** Ajusta el eco a corchea con puntillo del BPM actual, o del que se indique (si va a cambiar). */
+  syncEcho(bpm?: number): void;
   /** Tiempo actual del eco en segundos. */
   echoTime(): number;
 }
@@ -68,8 +69,10 @@ export async function createEngine(): Promise<Engine> {
     setEcho(on) {
       echo.wet.rampTo(on ? ECHO_WET : 0, 0.05);
     },
-    syncEcho() {
-      echo.delayTime.rampTo(Tone.Time("8n.").toSeconds(), 0.1);
+    syncEcho(bpm?: number) {
+      // Corchea con puntillo = 3/4 de tiempo.
+      const seconds = bpm ? (60 / bpm) * 0.75 : Tone.Time("8n.").toSeconds();
+      echo.delayTime.rampTo(seconds, 0.1);
     },
     echoTime() {
       return Tone.Time(echo.delayTime.value).toSeconds();

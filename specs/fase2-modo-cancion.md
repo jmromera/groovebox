@@ -103,3 +103,4 @@ Decididas el 2026-12-03 con mi propuesta (A en todas):
     - CA6: tres vueltas en 5 s sin salir de A-B; B antes que A se intercambia.
     - CA7: arrancan juntas. La mesa pasa a 96 con velocidad 0,8 y a 129,6 con 1,08. La fase mesa-canción se mantiene (±0,05 tiempos, lo que da el aviso de posición cada 50 ms) tras 15 cambios seguidos de velocidad. Stop para las dos y la sesión guarda el BPM propio.
     - CA8: centro −65,7 dB, un solo canal −6 dB, graves conservados.
+- 2026-12-03: el límite de 12 minutos se comprueba con los metadatos antes de decodificar (rechazo en 0,2 s). Si el navegador no da la duración, se comprueba tras decodificar. El BPM de la mesa con Sync muestra el valor nuevo en cuanto cambias la velocidad, no 0,1 s después.
