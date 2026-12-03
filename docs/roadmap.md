@@ -108,6 +108,7 @@ Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer 
 | P4 | Grabación (overdub de 2 compases) | Hecho y comprobado | D2, D3 | tests de recorder; en el navegador: armado → grabando → loop sonando; Stop lo conserva |
 | P5 | Efectos, volumen general, aspecto, bola de discoteca y README | Hecho y comprobado | – | build, capturas de escritorio y móvil; CA8 escuchada y aprobada por el usuario |
 | P6 | Guardar la sesión y atajos de transporte ([spec](../specs/sesion-y-atajos.md)) | Hecho y comprobado | D9, D10 | 50 tests en verde; en Chromium se monta una sesión, se recarga y vuelve igual (pads, mutes, knobs, BPM, eco a tempo y loop sonando); Espacio y R funcionan y se ignoran al escribir |
+| P7 | Compensar la latencia de salida al grabar ([spec](../specs/latencia-grabacion.md)) | Hecho y comprobado | – | 6 tests nuevos (56 en total); en Chromium la grabación sigue funcionando y usa la latencia que informa el navegador |
 
 Estados: `No empezado` · `Esperando <Dn / tus manos>` · `En curso` · `Hecho y comprobado`
 
@@ -121,7 +122,7 @@ Estados: `No empezado` · `Esperando <Dn / tus manos>` · `En curso` · `Hecho y
 - Botón de "sesión nueva" que vuelva a los valores por defecto.
 - Los avisos "AudioContext was not allowed to start" en consola salen porque Tone crea el contexto al importarse. Se podría evitar cargando Tone con import dinámico al pulsar ON; hay que probar que no rompa el desbloqueo en iOS.
 - Más tonalidades y progresiones.
-- Compensar la latencia de salida al grabar: las notas se capturan con `Tone.immediate()` sin descontar `outputLatency`, así que con auriculares Bluetooth tenderán a caer un paso tarde.
+- Calibración manual de la latencia (un control para ajustar el retardo a mano), por si algún navegador o dispositivo no la informa bien.
 - Fases 2 y 3.
 
 ## Log
@@ -157,3 +158,10 @@ Estados: `No empezado` · `Esperando <Dn / tus manos>` · `En curso` · `Hecho y
 - Detalle: el volumen de los canales se guarda como "valor objetivo", porque el parámetro de audio tarda 50 ms en llegar (rampa) y leerlo al momento daba el valor viejo.
 - Decisiones nuevas: D9 y D10 (implementadas con mi propuesta).
 - Siguiente: más mejoras de "Después" o la spec de la fase 2.
+
+### 2026-12-03 (latencia al grabar)
+
+- Hecho: P7. Lo que se graba se coloca según lo que se oía, descontando `outputLatency` + `baseLatency`; REC también arma según lo oído.
+- Comprobado: `npm test` (56) y `npm run build` en verde; en Chromium la grabación funciona. Ese Chromium no informa `outputLatency`; no lo he podido probar con auriculares Bluetooth.
+- Decisiones nuevas: ninguna (seguía la propuesta de "Después").
+- Siguiente: spec de la fase 2 (modo canción).

@@ -11,6 +11,7 @@ import { Clock } from "./sequencer/clock";
 import { applyPending, EMPTY_ROW, onStep, pressPad, type RowState } from "./sequencer/quantize";
 import { LoopRecorder, type RecordedEvent, type RecStatus } from "./sequencer/recorder";
 import type { StepPos } from "./sequencer/steps";
+import { compensateStep, outputLatencySeconds } from "./sequencer/latency";
 import { TapTempo } from "./sequencer/tapTempo";
 
 
@@ -216,7 +217,7 @@ export class App extends Emitter<AppEvents> {
     if (!note || !this.held.has(note)) return;
     guarded("teclado", () => this.engine.live.keys.release(note, Tone.immediate()));
     const rec = this.held.get(note);
-    if (rec && this.running) this.recorder.release(rec, this.clock.floatStepNow());
+    if (rec && this.running) this.recorder.release(rec, this.heardStepNow());
     this.held.delete(note);
   }
 
@@ -233,12 +234,23 @@ export class App extends Emitter<AppEvents> {
 
   private capture(e: LiveEvent): RecordedEvent<LiveEvent> | null {
     if (!this.running) return null;
-    const rec = this.recorder.capture(this.clock.floatStepNow(), e);
+    const rec = this.recorder.capture(this.heardStepNow(), e);
     if (rec && !this.lastRec.hasLoop) this.emitRec();
     return rec;
   }
 
   // ── Grabación ────────────────────────────────────────────────────────
+
+  /** Latencia de salida que informa el navegador ahora mismo (puede cambiar de dispositivo). */
+  outputLatency(): number {
+    const ctx = Tone.getContext().rawContext as Partial<AudioContext>;
+    return outputLatencySeconds(ctx.outputLatency, ctx.baseLatency);
+  }
+
+  /** Paso que estaba sonando por los altavoces en este instante (spec latencia-grabacion). */
+  private heardStepNow(): number {
+    return compensateStep(this.clock.floatStepNow(), this.outputLatency(), this.clock.stepSeconds);
+  }
 
   /** Grabar: arma para el siguiente compás (arranca el transporte si hace falta); si ya graba, cancela. */
   toggleRecord(): void {
@@ -246,7 +258,7 @@ export class App extends Emitter<AppEvents> {
       this.recorder.cancel();
     } else {
       if (!this.running) this.play();
-      this.recorder.arm(this.clock.floatStepNow());
+      this.recorder.arm(this.heardStepNow());
     }
     this.emitRec();
   }
