@@ -79,8 +79,7 @@ Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer 
 
 ## Tus manos
 
-- [ ] Hacer público el repo cuando quieras (D8): `gh repo edit jmromera/groovebox --visibility public --accept-visibility-change-consequences`. Antes revisa el correo de tus commits (`git config user.email`): se verá en el historial.
-- [ ] Probar en el navegador (y en el móvil si quieres) que suena bien y la latencia es aceptable (CA8): `npm run dev`.
+- [ ] Confirmar o cambiar D4–D7 (comportamientos ya implementados con mi propuesta).
 
 ## Pasos
 
@@ -91,14 +90,14 @@ Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer 
 | P2 | Teoría, parseo, datos de patrones y 4 filas con cuantización | Hecho y comprobado | D1 | tests de parse y quantize; en el navegador el pad queda pendiente y entra en el paso 0 |
 | P3 | Teclado y percusión en directo, con volumen propio | Hecho y comprobado | – | build; prueba de estrés con teclas en Chromium sin errores |
 | P4 | Grabación (overdub de 2 compases) | Hecho y comprobado | D2, D3 | tests de recorder; en el navegador: armado → grabando → loop sonando; Stop lo conserva |
-| P5 | Efectos, volumen general, aspecto, bola de discoteca y README | En curso | – | build y capturas de escritorio y móvil hechas; falta CA8 (escucha, tus manos) |
+| P5 | Efectos, volumen general, aspecto, bola de discoteca y README | Hecho y comprobado | – | build, capturas de escritorio y móvil; CA8 escuchada y aprobada por el usuario |
 
 Estados: `No empezado` · `Esperando <Dn / tus manos>` · `En curso` · `Hecho y comprobado`
 
 ## Definición de terminado
 
 - [x] CA1–CA7 y CA9 de [specs/fase1-mesa-loops.md](../specs/fase1-mesa-loops.md) en verde (`npm test`, `npm run build`).
-- [ ] CA8 comprobado en el navegador.
+- [x] CA8 comprobado en el navegador (escuchado por el usuario).
 
 ## Después
 
@@ -126,3 +125,10 @@ Estados: `No empezado` · `Esperando <Dn / tus manos>` · `En curso` · `Hecho y
 - Corregido tras la revisión: el eco se calculaba a 120 BPM hasta que se tocaba el tempo (ahora 0,45 s a 100 BPM, comprobado); mover Vol con Mute activo volvía a sonar (ahora el mute es un Gain aparte, comprobado). Los knobs aceptan también arrastre horizontal.
 - Decisiones nuevas: D4–D7 (comportamientos que había implementado sin registrar, quedan con mi propuesta y puedes cambiarlos) y D8 (publicar el repo). ADR 0004 propuesto.
 - Siguiente: CA8, escuchar y ajustar el sonido (tus manos).
+
+### 2026-12-03 (cierre de la fase 1)
+
+- Hecho: repo público con licencia MIT, web publicada en GitHub Pages (https://jmromera.github.io/groovebox/), README con capturas y entrada en el perfil de GitHub.
+- Comprobado: el despliegue de Pages funciona en la web publicada; el usuario la ha escuchado y le gusta (CA8).
+- Decisiones pendientes: D4–D7 (implementadas con mi propuesta, falta que las confirmes); ADR 0004 propuesto.
+- Siguiente: mejoras de "Después" o la spec de la fase 2.

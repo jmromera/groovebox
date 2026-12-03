@@ -1,6 +1,6 @@
 # Spec: Fase 1 — Mesa de loops
 
-- **Estado:** Implementada (falta CA8, prueba de escucha)
+- **Estado:** Implementada
 - **Fecha:** 2026-12-03
 
 ## Objetivo
@@ -56,7 +56,7 @@ Una groovebox en el navegador, para uso personal. Se lanzan loops de batería, b
 - [x] **CA6**: Todas las notas de bajo, acordes y melodía, resueltas, pertenecen a La menor natural (test).
 - [x] **CA7**: `npm run build` compila sin errores de tipos.
 - [x] **CA9**: Los knobs de volumen de las filas, el teclado, la percusión y el maestro cambian el nivel de su canal y arrancan con el valor real del canal (comprobación en el navegador).
-- [ ] **CA8**: En el navegador suenan las 4 filas, el teclado, la percusión, la grabación y los efectos, sin errores en consola (comprobación manual).
+- [x] **CA8**: En el navegador suenan las 4 filas, el teclado, la percusión, la grabación y los efectos, sin errores en consola (comprobación manual).
 
 ## ADRs aplicables
 
