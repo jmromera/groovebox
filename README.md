@@ -13,7 +13,9 @@ npm test         # tests unitarios (Vitest)
 npm run build    # comprobación de tipos + build de producción
 ```
 
-Hace falta Node 20 o superior. El botón **ON** desbloquea el audio; el navegador (sobre todo iOS) solo deja arrancarlo tras un toque.
+Hace falta Node 20 o superior. Cada push a `main` pasa los tests y publica la web en GitHub Pages: https://jmromera.github.io/groovebox/
+
+El botón **ON** desbloquea el audio; el navegador (sobre todo iOS) solo deja arrancarlo tras un toque.
 
 ## Cómo se usa
 

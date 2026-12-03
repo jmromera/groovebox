@@ -79,7 +79,7 @@ Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer 
 
 ## Tus manos
 
-- [ ] Publicar en GitHub cuando quieras (D8): `gh repo create groovebox --public --source . --push`. Revisa antes el correo de tus commits (`git config user.email`).
+- [ ] Hacer público el repo cuando quieras (D8): `gh repo edit jmromera/groovebox --visibility public --accept-visibility-change-consequences`. Antes revisa el correo de tus commits (`git config user.email`): se verá en el historial.
 - [ ] Probar en el navegador (y en el móvil si quieres) que suena bien y la latencia es aceptable (CA8): `npm run dev`.
 
 ## Pasos
