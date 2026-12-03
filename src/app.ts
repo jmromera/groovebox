@@ -1,0 +1,272 @@
+import * as Tone from "tone";
+import type { Engine } from "./audio/engine";
+import { guarded } from "./audio/instruments/safeTime";
+import { Emitter } from "./emitter";
+import { loadPatterns, type RowPatterns } from "./patterns";
+import { KEYBOARD_NOTES } from "./patterns/theory";
+import { ROW_IDS, type DrumVoice, type RowId } from "./patterns/types";
+import { Clock } from "./sequencer/clock";
+import { applyPending, EMPTY_ROW, onStep, pressPad, type RowState } from "./sequencer/quantize";
+import { LoopRecorder, type RecordedEvent, type RecStatus } from "./sequencer/recorder";
+import type { StepPos } from "./sequencer/steps";
+import { TapTempo } from "./sequencer/tapTempo";
+
+export type LiveEvent = { kind: "key"; note: string } | { kind: "perc"; voice: DrumVoice };
+
+export type RowsState = Record<RowId, RowState>;
+
+/** Canales con volumen propio en la mesa. */
+export type MixId = RowId | "keys" | "perc";
+
+export interface RecState {
+  status: RecStatus;
+  hasLoop: boolean;
+}
+
+interface AppEvents extends Record<string, unknown> {
+  step: StepPos;
+  beat: number;
+  rows: RowsState;
+  transport: boolean;
+  bpm: number;
+  rec: RecState;
+}
+
+/** Pads de percusión en directo, en orden (Z X C V). */
+export const LIVE_PERC: readonly DrumVoice[] = ["kick", "snare", "crash", "clap"];
+
+/** Fracción de la duración nominal que suena (deja aire entre notas repetidas). */
+const GATE = 0.92;
+
+/**
+ * Controlador: une reloj, filas, grabador y motor. La UI solo habla con esta clase.
+ */
+export class App extends Emitter<AppEvents> {
+  readonly patterns: RowPatterns = loadPatterns();
+  readonly clock = new Clock();
+  private rows: RowsState = Object.fromEntries(ROW_IDS.map((r) => [r, EMPTY_ROW])) as RowsState;
+  private readonly recorder = new LoopRecorder<LiveEvent>((e) =>
+    e.kind === "key" ? `k:${e.note}` : `p:${e.voice}`,
+  );
+  private readonly held = new Map<string, RecordedEvent<LiveEvent> | null>();
+  private readonly tapper = new TapTempo();
+  private lastRec: RecState = { status: "idle", hasLoop: false };
+
+  constructor(readonly engine: Engine) {
+    super();
+    this.clock.onStep((pos, time) => this.tick(pos, time));
+    this.clock.onStop(() => this.handleStop());
+    // El eco se creó antes que el reloj (a 120 BPM, el valor por defecto de Tone).
+    this.engine.syncEcho();
+  }
+
+  // ── Reloj ────────────────────────────────────────────────────────────
+
+  private tick(pos: StepPos, time: number): void {
+    // 1. Cuantización: los cambios pendientes entran al inicio del compás.
+    let rowsChanged = false;
+    for (const id of ROW_IDS) {
+      const next = onStep(this.rows[id], pos.stepInBar);
+      if (next !== this.rows[id]) {
+        this.rows[id] = next;
+        rowsChanged = true;
+      }
+    }
+    if (rowsChanged) this.rows = { ...this.rows };
+
+    // 2. Filas.
+    this.playRows(pos, time);
+
+    // 3. Loop grabado.
+    const stepSec = this.clock.stepSeconds;
+    for (const rec of this.recorder.step(pos.step)) {
+      const e = rec.event;
+      if (e.kind === "key") guarded("loop", () => this.engine.loop.keys.play([e.note], rec.dur * stepSec * GATE, time));
+      else this.engine.loop.drums.trigger(e.voice, time);
+    }
+
+    // 4. UI, sincronizada con el audio.
+    const rows = this.rows;
+    const rec = this.recState();
+    const recChanged = rec.status !== this.lastRec.status || rec.hasLoop !== this.lastRec.hasLoop;
+    this.lastRec = rec;
+    Tone.getDraw().schedule(() => {
+      this.emit("step", pos);
+      if (pos.stepInBar % 4 === 0) this.emit("beat", pos.stepInBar / 4);
+      if (rowsChanged) this.emit("rows", rows);
+      if (recChanged) this.emit("rec", rec);
+    }, time);
+  }
+
+  private playRows(pos: StepPos, time: number): void {
+    const { seq } = this.engine;
+    const stepSec = this.clock.stepSeconds;
+
+    const drums = this.rows.drums.active;
+    if (drums !== null) {
+      for (const hit of this.patterns.drums[drums]!.steps[pos.stepInBar]!) {
+        seq.drums.trigger(hit.voice, time, hit.velocity);
+      }
+    }
+    for (const id of ["bass", "chords", "melody"] as const) {
+      const active = this.rows[id].active;
+      if (active === null) continue;
+      const ev = this.patterns[id][active]!.steps[pos.cycleStep];
+      if (ev) guarded(id, () => seq[id].play(ev.notes, ev.dur * stepSec * GATE, time, ev.velocity));
+    }
+  }
+
+  private handleStop(): void {
+    this.recorder.onTransportStop();
+    // Con el transporte parado los cambios se aplican al momento (D1).
+    this.rows = Object.fromEntries(ROW_IDS.map((r) => [r, applyPending(this.rows[r])])) as RowsState;
+    this.emit("rows", this.rows);
+    this.emit("transport", false);
+    this.emitRec();
+  }
+
+  // ── Transporte ───────────────────────────────────────────────────────
+
+  get running(): boolean {
+    return this.clock.running;
+  }
+
+  play(): void {
+    this.clock.start();
+    this.emit("transport", true);
+  }
+
+  stop(): void {
+    this.clock.stop();
+  }
+
+  togglePlay(): void {
+    if (this.running) this.stop();
+    else this.play();
+  }
+
+  setBpm(bpm: number): void {
+    const v = this.clock.setBpm(bpm);
+    this.engine.syncEcho();
+    this.emit("bpm", v);
+  }
+
+  tap(): void {
+    const bpm = this.tapper.tap(performance.now());
+    if (bpm !== null) this.setBpm(bpm);
+  }
+
+  // ── Filas ────────────────────────────────────────────────────────────
+
+  getRows(): RowsState {
+    return this.rows;
+  }
+
+  pressPad(row: RowId, pad: number): void {
+    this.rows = { ...this.rows, [row]: pressPad(this.rows[row], pad, this.running) };
+    this.emit("rows", this.rows);
+  }
+
+  private channel(id: MixId) {
+    if (id === "keys") return this.engine.keysChannel;
+    if (id === "perc") return this.engine.percChannel;
+    return this.engine.rowChannels[id];
+  }
+
+  getVolume(id: MixId): number {
+    return this.channel(id).volume.volume.value;
+  }
+
+  setVolume(id: MixId, db: number): void {
+    this.channel(id).setVolume(db);
+  }
+
+  getMasterVolume(): number {
+    return this.engine.bus.masterVolume;
+  }
+
+  setMasterVolume(db: number): void {
+    this.engine.bus.setMasterVolume(db);
+  }
+
+  setRowMute(row: RowId, muted: boolean): void {
+    this.engine.rowChannels[row].setMute(muted);
+  }
+
+  // ── Directo ──────────────────────────────────────────────────────────
+
+  keyDown(index: number): void {
+    const note = KEYBOARD_NOTES[index];
+    if (!note || this.held.has(note)) return;
+    guarded("teclado", () => this.engine.live.keys.attack(note, Tone.immediate()));
+    this.held.set(note, this.capture({ kind: "key", note }));
+  }
+
+  keyUp(index: number): void {
+    const note = KEYBOARD_NOTES[index];
+    if (!note || !this.held.has(note)) return;
+    guarded("teclado", () => this.engine.live.keys.release(note, Tone.immediate()));
+    const rec = this.held.get(note);
+    if (rec && this.running) this.recorder.release(rec, this.clock.floatStepNow());
+    this.held.delete(note);
+  }
+
+  releaseAllKeys(): void {
+    KEYBOARD_NOTES.forEach((_, i) => this.keyUp(i));
+  }
+
+  hitPerc(index: number): void {
+    const voice = LIVE_PERC[index];
+    if (!voice) return;
+    this.engine.live.drums.trigger(voice, Tone.immediate(), 0.9);
+    this.capture({ kind: "perc", voice });
+  }
+
+  private capture(e: LiveEvent): RecordedEvent<LiveEvent> | null {
+    if (!this.running) return null;
+    const rec = this.recorder.capture(this.clock.floatStepNow(), e);
+    if (rec && !this.lastRec.hasLoop) this.emitRec();
+    return rec;
+  }
+
+  // ── Grabación ────────────────────────────────────────────────────────
+
+  /** Grabar: arma para el siguiente compás (arranca el transporte si hace falta); si ya graba, cancela. */
+  toggleRecord(): void {
+    if (this.recorder.status !== "idle") {
+      this.recorder.cancel();
+    } else {
+      if (!this.running) this.play();
+      this.recorder.arm(this.clock.floatStepNow());
+    }
+    this.emitRec();
+  }
+
+  clearLoop(): void {
+    this.recorder.clear();
+    this.emitRec();
+  }
+
+  private recState(): RecState {
+    return { status: this.recorder.status, hasLoop: this.recorder.hasLoop };
+  }
+
+  private emitRec(): void {
+    this.lastRec = this.recState();
+    this.emit("rec", this.lastRec);
+  }
+
+  // ── Efectos ──────────────────────────────────────────────────────────
+
+  setFilter(v: number): void {
+    this.engine.bus.setFilter(v);
+  }
+
+  setReverb(wet: number): void {
+    this.engine.bus.setReverb(wet);
+  }
+
+  setEcho(on: boolean): void {
+    this.engine.setEcho(on);
+  }
+}

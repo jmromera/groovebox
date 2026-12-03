@@ -1,0 +1,128 @@
+# Roadmap: groovebox
+
+## Objetivo
+
+Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer de juguete: loops que siempre combinan, teclado en directo, grabación y efectos. Después se ampliará con un modo canción y un importador local de audio.
+
+## Orden del plan
+
+1. **Fase 1, mesa de loops**: es la base del motor, el reloj y el bus maestro que usan las demás fases.
+2. **Fase 2, modo canción**: cargar un audio, time-stretch, tono, filtro, bucle A-B, quitar la voz y sincronizar el BPM con la mesa.
+3. **Fase 3, importador local**: un servidor en localhost con yt-dlp + ffmpeg; más tarde, separación de pistas con Demucs.
+
+## Tus decisiones
+
+### D1. Qué pasa al pulsar un pad con el transporte parado
+
+- **A. Aplicar el cambio al momento sin arrancar** (mi propuesta): se puede preparar la mezcla antes de dar Play.
+- B. Arrancar el transporte: es más inmediato, pero no deja preparar la mezcla.
+
+**Bloquea:** P2
+**Estado:** Decidida: A (2026-12-03)
+
+### D2. ¿El loop grabado del teclado pasa por el eco?
+
+- **A. Sí, comparte el canal del teclado** (mi propuesta): el loop suena igual que cuando lo tocaste.
+- B. No: el loop suena seco.
+
+**Bloquea:** P4
+**Estado:** Decidida: A (2026-12-03)
+
+### D3. ¿Qué hace Stop con el loop grabado?
+
+- **A. Lo conserva** (mi propuesta): Stop rebobina a 0 y el anchor se queda alineado al compás.
+- B. Lo borra.
+
+**Bloquea:** P4
+**Estado:** Decidida: A (2026-12-03)
+
+### D4. ¿Qué hace REC si ya está armado o grabando?
+
+- **A. Cancela la grabación y conserva lo ya capturado** (mi propuesta, implementada): sirve para arrepentirse sin perder lo bueno.
+- B. Lo ignora: no hay forma de cancelar salvo Stop.
+
+**Bloquea:** nada (implementada con A; se puede cambiar)
+**Estado:** Abierta, implementada con mi propuesta
+
+### D5. ¿Qué hace pulsar otra vez un pad pendiente?
+
+- **A. Cancela el cambio pendiente; pulsar otro pad lo sustituye** (mi propuesta, implementada).
+- B. No hace nada hasta que entra.
+
+**Bloquea:** nada (implementada con A)
+**Estado:** Abierta, implementada con mi propuesta
+
+### D6. ¿Qué pasa con el knob de volumen al mínimo?
+
+- **A. Silencio total (−∞)** (mi propuesta, implementada): el rango útil va de −30 a +6 dB y abajo del todo se apaga.
+- B. Se queda en −30 dB: sigue oyéndose muy bajo.
+
+**Bloquea:** nada (implementada con A)
+**Estado:** Abierta, implementada con mi propuesta
+
+### D7. ¿Dónde va el volumen general en la cadena?
+
+- **A. Tras el limiter** (mi propuesta, implementada): baja el nivel sin cambiar cómo comprime el limiter.
+- B. Antes del limiter: subirlo solo comprimiría más.
+
+**Bloquea:** nada (implementada con A)
+**Estado:** Abierta, implementada con mi propuesta
+**ADR:** [0004-volumen-maestro-tras-limiter](adr/0004-volumen-maestro-tras-limiter.md) (Propuesto)
+
+### D8. ¿Publicar el repositorio?
+
+- **A. Público con licencia MIT** (mi propuesta): Tone.js también es MIT, no hay samples ni marcas en el código y todo el sonido es sintético.
+- B. Privado: sin cambios.
+
+**Bloquea:** nada de la fase 1. Hay que tenerlo en cuenta para la fase 3 (descarga de YouTube): en un repo público conviene dejarla como herramienta local y no distribuir audio descargado.
+**Estado:** Decidida: A (2026-12-03). LICENSE MIT añadida; subir el repo a GitHub queda en tus manos.
+
+## Tus manos
+
+- [ ] Publicar en GitHub cuando quieras (D8): `gh repo create groovebox --public --source . --push`. Revisa antes el correo de tus commits (`git config user.email`).
+- [ ] Probar en el navegador (y en el móvil si quieres) que suena bien y la latencia es aceptable (CA8): `npm run dev`.
+
+## Pasos
+
+| #  | Paso | Estado | Depende de | Comprobación |
+|----|------|--------|------------|--------------|
+| P0 | ADRs, spec y roadmap | Hecho y comprobado | – | Ficheros en docs/ y specs/ |
+| P1 | Proyecto, motor, bus maestro y transporte (BPM, tap tempo, LEDs) | Hecho y comprobado | – | build + tests de steps, tapTempo y djFilter; LEDs avanzan en Chromium |
+| P2 | Teoría, parseo, datos de patrones y 4 filas con cuantización | Hecho y comprobado | D1 | tests de parse y quantize; en el navegador el pad queda pendiente y entra en el paso 0 |
+| P3 | Teclado y percusión en directo, con volumen propio | Hecho y comprobado | – | build; prueba de estrés con teclas en Chromium sin errores |
+| P4 | Grabación (overdub de 2 compases) | Hecho y comprobado | D2, D3 | tests de recorder; en el navegador: armado → grabando → loop sonando; Stop lo conserva |
+| P5 | Efectos, volumen general, aspecto, bola de discoteca y README | En curso | – | build y capturas de escritorio y móvil hechas; falta CA8 (escucha, tus manos) |
+
+Estados: `No empezado` · `Esperando <Dn / tus manos>` · `En curso` · `Hecho y comprobado`
+
+## Definición de terminado
+
+- [x] CA1–CA7 y CA9 de [specs/fase1-mesa-loops.md](../specs/fase1-mesa-loops.md) en verde (`npm test`, `npm run build`).
+- [ ] CA8 comprobado en el navegador.
+
+## Después
+
+- Guardar y cargar sesiones (localStorage).
+- Los avisos "AudioContext was not allowed to start" en consola salen porque Tone crea el contexto al importarse. Se podría evitar cargando Tone con import dinámico al pulsar ON; hay que probar que no rompa el desbloqueo en iOS.
+- Más tonalidades y progresiones.
+- Compensar la latencia de salida al grabar: las notas se capturan con `Tone.immediate()` sin descontar `outputLatency`, así que con auriculares Bluetooth tenderán a caer un paso tarde.
+- Fases 2 y 3.
+
+## Log
+
+### 2026-12-03
+
+- Hecho: plan aprobado; ADRs 0001–0003, la spec de la fase 1 y el roadmap.
+- Comprobado: revisión de los documentos.
+- Decisiones nuevas: D1–D3 (decididas con mi propuesta).
+- Siguiente: P1.
+
+### 2026-12-03 (implementación)
+
+- Hecho: P1–P4 completos y P5 casi; volumen para el teclado, la percusión y uno general (petición del usuario durante la sesión, en la spec como CA9).
+- Comprobado: 42 tests en verde (`npm test`) y `npm run build` sin errores. En Chromium (Playwright): cuantización, grabación, Stop, filtro, BPM 60/180 y volúmenes, con una prueba de estrés sin errores en consola (solo los avisos de AudioContext de Tone al cargar).
+- Incidencia: una vez saltó "Start time must be strictly greater…" en la palmada en directo y no se pudo reproducir. Ahora la palmada usa un sinte por ráfaga y los disparos están protegidos (`guarded`): un golpe rechazado se descarta con un aviso, sin cortar el paso.
+- Vitest en Windows: con la terminal en `c:` (minúscula) carga dos instancias y falla; `scripts/vitest.mjs` normaliza la letra de unidad.
+- Corregido tras la revisión: el eco se calculaba a 120 BPM hasta que se tocaba el tempo (ahora 0,45 s a 100 BPM, comprobado); mover Vol con Mute activo volvía a sonar (ahora el mute es un Gain aparte, comprobado). Los knobs aceptan también arrastre horizontal.
+- Decisiones nuevas: D4–D7 (comportamientos que había implementado sin registrar, quedan con mi propuesta y puedes cambiarlos) y D8 (publicar el repo). ADR 0004 propuesto.
+- Siguiente: CA8, escuchar y ajustar el sonido (tus manos).
