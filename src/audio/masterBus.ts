@@ -24,20 +24,29 @@ export class Channel {
    */
   private readonly muteGain = new Tone.Gain(1);
   private _muted = false;
+  /** Volumen objetivo: el parámetro de audio tarda unos ms en llegar (rampa). */
+  private _db: number;
 
   constructor(
     readonly id: ChannelId,
     destination: Tone.InputNode,
     opts: ChannelOptions = {},
   ) {
-    this.volume = new Tone.Volume(opts.volumeDb ?? 0);
+    this._db = opts.volumeDb ?? 0;
+    this.volume = new Tone.Volume(this._db);
     if (opts.insert) this.input.chain(opts.insert, this.volume);
     else this.input.connect(this.volume);
     this.volume.chain(this.muteGain, destination as Tone.ToneAudioNode);
   }
 
   setVolume(db: number): void {
+    this._db = db;
     this.volume.volume.rampTo(db, 0.05);
+  }
+
+  /** Volumen en dB (-Infinity = silencio). */
+  get volumeDb(): number {
+    return this._db;
   }
 
   setMute(muted: boolean): void {
@@ -57,6 +66,7 @@ export class MasterBus {
   private readonly reverb = new Tone.Reverb({ decay: 2.6, preDelay: 0.02, wet: 0.18 });
   private readonly limiter = new Tone.Limiter(-1);
   private readonly master = new Tone.Volume(0);
+  private masterDb = 0;
   private readonly channels = new Map<ChannelId, Channel>();
 
   /** Se resuelve cuando la reverb ha generado su respuesta al impulso. */
@@ -90,11 +100,12 @@ export class MasterBus {
 
   /** Volumen general en dB (-Infinity = silencio). */
   setMasterVolume(db: number): void {
+    this.masterDb = db;
     this.master.volume.rampTo(db, 0.05);
   }
 
   get masterVolume(): number {
-    return this.master.volume.value;
+    return this.masterDb;
   }
 
   /** Cantidad de reverb, 0–1. */

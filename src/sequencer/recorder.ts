@@ -27,6 +27,12 @@ export interface RecordedEvent<E> {
   firstPlayStep: number;
 }
 
+/** Loop exportado: índice dentro del loop, evento y duración. */
+export interface LoopSnapshot<E> {
+  anchor: number;
+  events: { idx: number; event: E; dur: number }[];
+}
+
 interface Window {
   start: number;
   end: number;
@@ -116,6 +122,31 @@ export class LoopRecorder<E> {
   clear(): void {
     this.slots = Array.from({ length: this.length }, () => []);
     if (this._status === "idle") this._anchor = null;
+  }
+
+  /** Exporta el loop grabado, o null si está vacío. */
+  snapshot(): LoopSnapshot<E> | null {
+    if (this._anchor === null || !this.hasLoop) return null;
+    const events = this.slots.flatMap((slot, idx) => slot.map((e) => ({ idx, event: e.event, dur: e.dur })));
+    return { anchor: this._anchor, events };
+  }
+
+  /** Sustituye el loop por uno exportado. Los índices fuera de rango se descartan. */
+  restore(snap: LoopSnapshot<E>): void {
+    this.cancel();
+    this.slots = Array.from({ length: this.length }, () => []);
+    this._anchor = snap.anchor;
+    for (const { idx, event, dur } of snap.events) {
+      const slot = this.slots[idx];
+      if (!slot || slot.some((e) => this.keyOf(e.event) === this.keyOf(event))) continue;
+      slot.push({
+        event,
+        recordedAt: -Infinity,
+        dur: Math.max(1, Math.min(this.length, Math.round(dur))),
+        firstPlayStep: -Infinity,
+      });
+    }
+    if (!this.hasLoop) this._anchor = null;
   }
 
   /**

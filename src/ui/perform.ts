@@ -1,4 +1,5 @@
-import { LIVE_PERC, type App } from "../app";
+import type { App } from "../app";
+import { LIVE_PERC } from "../sequencer/liveEvent";
 import { KEYBOARD_NOTES } from "../patterns/theory";
 import { h, onPress } from "./dom";
 import { createVolumeKnob } from "./volume";
@@ -66,20 +67,21 @@ export function createPerform(app: App): PerformEls {
   });
 
   // ── Grabación ──
-  const recBtn = h("button", { class: "rec__btn", type: "button", "aria-label": "Grabar loop" }, "REC");
+  const recBtn = h("button", { class: "rec__btn", type: "button", "aria-label": "Grabar loop", "aria-keyshortcuts": "R", title: "Grabar (R)" }, "REC");
   const clear = h("button", { class: "chip", type: "button", disabled: true }, "Borrar");
   const status = h("div", { class: "rec__status", role: "status" });
   const rec = h("div", { class: "rec panel", "data-status": "idle" },
     h("span", { class: "label" }, "Loop · 2 compases"), recBtn, status, clear);
   onPress(recBtn, () => app.toggleRecord());
   onPress(clear, () => app.clearLoop());
-  app.on("rec", ({ status: s, hasLoop }) => {
+  const renderRec = ({ status: s, hasLoop }: { status: string; hasLoop: boolean }) => {
     rec.dataset.status = s;
     clear.disabled = !hasLoop;
     status.textContent =
-      s === "armed" ? "Espera al compás…" : s === "recording" ? "Grabando" : hasLoop ? "Loop sonando" : "Sin loop";
-  });
-  status.textContent = "Sin loop";
+      s === "armed" ? "Espera al compás…" : s === "recording" ? "Grabando" : hasLoop ? "Loop listo" : "Sin loop";
+  };
+  app.on("rec", renderRec);
+  renderRec(app.getRecState());
 
   const el = h(
     "div",

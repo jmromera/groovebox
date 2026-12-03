@@ -124,4 +124,33 @@ describe("LoopRecorder", () => {
     expect([...played.keys()]).toEqual([20, 52]);
     expect(r.capture(3, { note: "B" })).toBeNull(); // ya no se graba
   });
+
+  it("exporta e importa el loop: suena en los mismos pasos (CA4 de la sesión)", () => {
+    const a = make();
+    a.arm(5); // anchor 16
+    a.capture(20, { note: "A" });
+    const rec = a.capture(30, { note: "B" })!;
+    a.release(rec, 33);
+    run(a, 6, 47);
+    const snap = a.snapshot()!;
+    expect(snap.anchor).toBe(16);
+    expect(snap.events).toEqual([
+      { idx: 4, event: { note: "A" }, dur: 1 },
+      { idx: 14, event: { note: "B" }, dur: 3 },
+    ]);
+
+    const b = make();
+    b.restore(snap);
+    const played = run(b, 0, 63);
+    expect([...played.keys()]).toEqual([20, 30, 52, 62]); // suena desde la primera vuelta
+    expect(b.status).toBe("idle");
+  });
+
+  it("sin loop no exporta nada y restaurar un loop vacío libera el anchor", () => {
+    const r = make();
+    expect(r.snapshot()).toBeNull();
+    r.restore({ anchor: 8, events: [{ idx: 99, event: { note: "A" }, dur: 1 }] });
+    expect(r.hasLoop).toBe(false);
+    expect(r.anchor).toBeNull();
+  });
 });

@@ -8,7 +8,8 @@ export function createFx(app: App): HTMLElement {
     label: "Filtro",
     min: -1,
     max: 1,
-    value: 0,
+    value: app.filter,
+    defaultValue: 0,
     step: 0.01,
     bipolar: true,
     large: true,
@@ -22,14 +23,15 @@ export function createFx(app: App): HTMLElement {
     label: "Reverb",
     min: 0,
     max: 100,
-    value: 18,
+    value: Math.round(app.reverb * 100),
+    defaultValue: 18,
     step: 1,
     color: "var(--c-perc)",
     format: (v) => `${v}%`,
     onInput: (v) => app.setReverb(v / 100),
   });
 
-  const echo = h("button", { class: "chip", type: "button", "aria-pressed": "false" }, "Eco teclado");
+  const echo = h("button", { class: "chip", type: "button", "aria-pressed": String(app.echo) }, "Eco teclado");
   onPress(echo, () => {
     const on = echo.getAttribute("aria-pressed") !== "true";
     echo.setAttribute("aria-pressed", String(on));

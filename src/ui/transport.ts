@@ -6,7 +6,13 @@ const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v1
 const ICON_STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 
 export function createTransport(app: App): HTMLElement {
-  const play = h("button", { class: "tbtn tbtn--play", type: "button", "aria-pressed": "false" });
+  const play = h("button", {
+    class: "tbtn tbtn--play",
+    type: "button",
+    "aria-pressed": "false",
+    "aria-keyshortcuts": "Space",
+    title: "Play / Stop (Espacio)",
+  });
   play.innerHTML = `${ICON_PLAY}<span>Play</span>`;
   const stop = h("button", { class: "tbtn", type: "button" });
   stop.innerHTML = `${ICON_STOP}<span>Stop</span>`;

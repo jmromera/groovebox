@@ -42,7 +42,7 @@ export function createRows(app: App): HTMLElement {
 
     const vol = createVolumeKnob(app, id, `var(--c-${id})`);
 
-    const mute = h("button", { class: "chip", type: "button", "aria-pressed": "false" }, "Mute");
+    const mute = h("button", { class: "chip", type: "button", "aria-pressed": String(app.isRowMuted(id)) }, "Mute");
     mute.setAttribute("aria-label", `Silenciar ${ROW_NAMES[id]}`);
     onPress(mute, () => {
       const on = mute.getAttribute("aria-pressed") !== "true";

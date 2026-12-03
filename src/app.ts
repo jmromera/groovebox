@@ -4,14 +4,15 @@ import { guarded } from "./audio/instruments/safeTime";
 import { Emitter } from "./emitter";
 import { loadPatterns, type RowPatterns } from "./patterns";
 import { KEYBOARD_NOTES } from "./patterns/theory";
-import { ROW_IDS, type DrumVoice, type RowId } from "./patterns/types";
+import { ROW_IDS, type RowId } from "./patterns/types";
+import type { Session } from "./session/session";
+import { LIVE_PERC, liveEventKey, type LiveEvent } from "./sequencer/liveEvent";
 import { Clock } from "./sequencer/clock";
 import { applyPending, EMPTY_ROW, onStep, pressPad, type RowState } from "./sequencer/quantize";
 import { LoopRecorder, type RecordedEvent, type RecStatus } from "./sequencer/recorder";
 import type { StepPos } from "./sequencer/steps";
 import { TapTempo } from "./sequencer/tapTempo";
 
-export type LiveEvent = { kind: "key"; note: string } | { kind: "perc"; voice: DrumVoice };
 
 export type RowsState = Record<RowId, RowState>;
 
@@ -30,10 +31,10 @@ interface AppEvents extends Record<string, unknown> {
   transport: boolean;
   bpm: number;
   rec: RecState;
+  /** Cualquier cambio que deba guardarse en la sesión. */
+  changed: void;
 }
 
-/** Pads de percusión en directo, en orden (Z X C V). */
-export const LIVE_PERC: readonly DrumVoice[] = ["kick", "snare", "crash", "clap"];
 
 /** Fracción de la duración nominal que suena (deja aire entre notas repetidas). */
 const GATE = 0.92;
@@ -45,12 +46,11 @@ export class App extends Emitter<AppEvents> {
   readonly patterns: RowPatterns = loadPatterns();
   readonly clock = new Clock();
   private rows: RowsState = Object.fromEntries(ROW_IDS.map((r) => [r, EMPTY_ROW])) as RowsState;
-  private readonly recorder = new LoopRecorder<LiveEvent>((e) =>
-    e.kind === "key" ? `k:${e.note}` : `p:${e.voice}`,
-  );
+  private readonly recorder = new LoopRecorder<LiveEvent>(liveEventKey);
   private readonly held = new Map<string, RecordedEvent<LiveEvent> | null>();
   private readonly tapper = new TapTempo();
   private lastRec: RecState = { status: "idle", hasLoop: false };
+  private fx = { filter: 0, reverb: 0.18, echo: false };
 
   constructor(readonly engine: Engine) {
     super();
@@ -149,6 +149,7 @@ export class App extends Emitter<AppEvents> {
     const v = this.clock.setBpm(bpm);
     this.engine.syncEcho();
     this.emit("bpm", v);
+    this.emit("changed", undefined);
   }
 
   tap(): void {
@@ -165,6 +166,7 @@ export class App extends Emitter<AppEvents> {
   pressPad(row: RowId, pad: number): void {
     this.rows = { ...this.rows, [row]: pressPad(this.rows[row], pad, this.running) };
     this.emit("rows", this.rows);
+    this.emit("changed", undefined);
   }
 
   private channel(id: MixId) {
@@ -174,11 +176,12 @@ export class App extends Emitter<AppEvents> {
   }
 
   getVolume(id: MixId): number {
-    return this.channel(id).volume.volume.value;
+    return this.channel(id).volumeDb;
   }
 
   setVolume(id: MixId, db: number): void {
     this.channel(id).setVolume(db);
+    this.emit("changed", undefined);
   }
 
   getMasterVolume(): number {
@@ -187,10 +190,16 @@ export class App extends Emitter<AppEvents> {
 
   setMasterVolume(db: number): void {
     this.engine.bus.setMasterVolume(db);
+    this.emit("changed", undefined);
+  }
+
+  isRowMuted(row: RowId): boolean {
+    return this.engine.rowChannels[row].muted;
   }
 
   setRowMute(row: RowId, muted: boolean): void {
     this.engine.rowChannels[row].setMute(muted);
+    this.emit("changed", undefined);
   }
 
   // ── Directo ──────────────────────────────────────────────────────────
@@ -258,15 +267,86 @@ export class App extends Emitter<AppEvents> {
 
   // ── Efectos ──────────────────────────────────────────────────────────
 
+  get filter(): number {
+    return this.fx.filter;
+  }
+
+  get reverb(): number {
+    return this.fx.reverb;
+  }
+
+  get echo(): boolean {
+    return this.fx.echo;
+  }
+
   setFilter(v: number): void {
+    this.fx.filter = v;
     this.engine.bus.setFilter(v);
+    this.emit("changed", undefined);
   }
 
   setReverb(wet: number): void {
+    this.fx.reverb = wet;
     this.engine.bus.setReverb(wet);
+    this.emit("changed", undefined);
   }
 
   setEcho(on: boolean): void {
+    this.fx.echo = on;
     this.engine.setEcho(on);
+    this.emit("changed", undefined);
+  }
+
+  // ── Sesión ───────────────────────────────────────────────────────────
+
+  /** Estado completo de la mesa, para guardarlo. Los cambios pendientes cuentan como hechos. */
+  getSession(): Session {
+    const rows = Object.fromEntries(
+      ROW_IDS.map((id) => [
+        id,
+        {
+          active: applyPending(this.rows[id]).active,
+          volume: this.getVolume(id),
+          muted: this.isRowMuted(id),
+        },
+      ]),
+    ) as Session["rows"];
+    return {
+      bpm: this.clock.bpm,
+      rows,
+      keysVolume: this.getVolume("keys"),
+      percVolume: this.getVolume("perc"),
+      masterVolume: this.getMasterVolume(),
+      filter: this.fx.filter,
+      reverb: this.fx.reverb,
+      echo: this.fx.echo,
+      loop: this.recorder.snapshot(),
+    };
+  }
+
+  /** Aplica una sesión guardada. Pensado para el arranque, con el transporte parado. */
+  applySession(s: Session): void {
+    this.clock.setBpm(s.bpm);
+    this.engine.syncEcho();
+    for (const id of ROW_IDS) {
+      this.rows[id] = { active: s.rows[id].active, pending: null };
+      this.engine.rowChannels[id].setVolume(s.rows[id].volume);
+      this.engine.rowChannels[id].setMute(s.rows[id].muted);
+    }
+    this.rows = { ...this.rows };
+    this.engine.keysChannel.setVolume(s.keysVolume);
+    this.engine.percChannel.setVolume(s.percVolume);
+    this.engine.bus.setMasterVolume(s.masterVolume);
+    this.fx = { filter: s.filter, reverb: s.reverb, echo: s.echo };
+    this.engine.bus.setFilter(s.filter);
+    this.engine.bus.setReverb(s.reverb);
+    this.engine.setEcho(s.echo);
+    if (s.loop) this.recorder.restore(s.loop);
+    else this.recorder.clear();
+    this.lastRec = this.recState();
+  }
+
+  getRecState(): RecState {
+    return this.recState();
   }
 }

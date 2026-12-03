@@ -77,9 +77,25 @@ Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer 
 **Bloquea:** nada de la fase 1. Hay que tenerlo en cuenta para la fase 3 (descarga de YouTube): en un repo público conviene dejarla como herramienta local y no distribuir audio descargado.
 **Estado:** Decidida: A (2026-12-03). LICENSE MIT añadida; subir el repo a GitHub queda en tus manos.
 
+### D9. ¿Qué se guarda de la sesión y dónde?
+
+- **A. Todo el estado de la mesa (BPM, filas, volúmenes, mutes, efectos y loop grabado) en localStorage, restaurado con el transporte parado** (mi propuesta, implementada): al volver está como lo dejaste y no suena nada hasta dar Play.
+- B. Solo los ajustes (BPM, volúmenes, efectos), sin pads ni loop: más predecible, pero pierdes lo que estabas montando.
+
+**Bloquea:** nada (implementada con A)
+**Estado:** Abierta, implementada con mi propuesta
+
+### D10. ¿Qué teclas tienen los atajos de transporte?
+
+- **A. `Espacio` = Play/Stop, `R` = REC** (mi propuesta, implementada): son las habituales en programas de audio y no chocan con A–K ni con Z–V.
+- B. `Enter` = Play/Stop: choca con activar el botón que tenga el foco.
+
+**Bloquea:** nada (implementada con A)
+**Estado:** Abierta, implementada con mi propuesta
+
 ## Tus manos
 
-- [ ] Confirmar o cambiar D4–D7 (comportamientos ya implementados con mi propuesta).
+- [ ] Confirmar o cambiar D4–D7, D9 y D10 (comportamientos ya implementados con mi propuesta).
 
 ## Pasos
 
@@ -91,6 +107,7 @@ Una groovebox / loop station personal en el navegador, inspirada en un DJ mixer 
 | P3 | Teclado y percusión en directo, con volumen propio | Hecho y comprobado | – | build; prueba de estrés con teclas en Chromium sin errores |
 | P4 | Grabación (overdub de 2 compases) | Hecho y comprobado | D2, D3 | tests de recorder; en el navegador: armado → grabando → loop sonando; Stop lo conserva |
 | P5 | Efectos, volumen general, aspecto, bola de discoteca y README | Hecho y comprobado | – | build, capturas de escritorio y móvil; CA8 escuchada y aprobada por el usuario |
+| P6 | Guardar la sesión y atajos de transporte ([spec](../specs/sesion-y-atajos.md)) | Hecho y comprobado | D9, D10 | 50 tests en verde; en Chromium se monta una sesión, se recarga y vuelve igual (pads, mutes, knobs, BPM, eco a tempo y loop sonando); Espacio y R funcionan y se ignoran al escribir |
 
 Estados: `No empezado` · `Esperando <Dn / tus manos>` · `En curso` · `Hecho y comprobado`
 
@@ -101,7 +118,7 @@ Estados: `No empezado` · `Esperando <Dn / tus manos>` · `En curso` · `Hecho y
 
 ## Después
 
-- Guardar y cargar sesiones (localStorage).
+- Botón de "sesión nueva" que vuelva a los valores por defecto.
 - Los avisos "AudioContext was not allowed to start" en consola salen porque Tone crea el contexto al importarse. Se podría evitar cargando Tone con import dinámico al pulsar ON; hay que probar que no rompa el desbloqueo en iOS.
 - Más tonalidades y progresiones.
 - Compensar la latencia de salida al grabar: las notas se capturan con `Tone.immediate()` sin descontar `outputLatency`, así que con auriculares Bluetooth tenderán a caer un paso tarde.
@@ -132,3 +149,11 @@ Estados: `No empezado` · `Esperando <Dn / tus manos>` · `En curso` · `Hecho y
 - Comprobado: el despliegue de Pages funciona en la web publicada; el usuario la ha escuchado y le gusta (CA8).
 - Decisiones pendientes: D4–D7 (implementadas con mi propuesta, falta que las confirmes); ADR 0004 propuesto.
 - Siguiente: mejoras de "Después" o la spec de la fase 2.
+
+### 2026-12-03 (sesión y atajos)
+
+- Hecho: P6. La mesa se guarda sola en localStorage y se restaura al pulsar ON; `Espacio` = Play/Stop, `R` = REC.
+- Comprobado: `npm test` (50) y `npm run build` en verde; en Chromium, ida y vuelta completa con recarga y atajos.
+- Detalle: el volumen de los canales se guarda como "valor objetivo", porque el parámetro de audio tarda 50 ms en llegar (rampa) y leerlo al momento daba el valor viejo.
+- Decisiones nuevas: D9 y D10 (implementadas con mi propuesta).
+- Siguiente: más mejoras de "Después" o la spec de la fase 2.

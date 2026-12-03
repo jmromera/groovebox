@@ -5,15 +5,30 @@ import type { PerformEls } from "./perform";
 const KEY_CODES = ["KeyA", "KeyS", "KeyD", "KeyF", "KeyG", "KeyH", "KeyJ", "KeyK"];
 const PERC_CODES = ["KeyZ", "KeyX", "KeyC", "KeyV"];
 
+function isButton(target: EventTarget | null): boolean {
+  return target instanceof HTMLButtonElement;
+}
+
 function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 }
 
-/** Teclado del ordenador → teclado y percusión en directo. */
+/** Teclado del ordenador → teclado y percusión en directo, y atajos de transporte. */
 export function bindShortcuts(app: App, els: PerformEls): void {
   window.addEventListener("keydown", (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
+    // Espacio sobre un botón con foco ya lo pulsa: no tocar además el transporte.
+    if (e.code === "Space" && !isButton(e.target)) {
+      e.preventDefault();
+      app.togglePlay();
+      return;
+    }
+    if (e.code === "KeyR") {
+      e.preventDefault();
+      app.toggleRecord();
+      return;
+    }
     const k = KEY_CODES.indexOf(e.code);
     if (k >= 0) {
       e.preventDefault();

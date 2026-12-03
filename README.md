@@ -21,21 +21,24 @@ No hay que instalar nada: pulsa **ON**, luego **Play**, y empieza a encender pad
 - **Teclado y percusión en directo.** 8 notas de la pentatónica (no hay ninguna que desafine) y 4 golpes: bombo, caja, platillo y palmada.
 - **Grabación de loops.** Graba 2 compases de lo que toques, ajustado a semicorcheas, y lo repite. Puedes grabar encima tantas veces como quieras.
 - **Efectos.** Filtro de DJ (graves ↔ agudos), reverb, eco para el teclado y volumen por canal y general.
+- **Se acuerda de todo.** Al volver, la mesa está como la dejaste.
 - **Sin samples.** Cada sonido se sintetiza en el momento con [Tone.js](https://tonejs.github.io/).
 
 ## Cómo se usa
 
 | Control | Qué hace |
 |---|---|
-| **Play / Stop** | Arranca y para. Stop vuelve al principio y conserva el loop grabado. |
+| **Play / Stop** (`Espacio`) | Arranca y para. Stop vuelve al principio y conserva el loop grabado. |
 | **BPM** | Tempo entre 60 y 180: con − / +, escribiendo el número o pulsando **Tap** al ritmo. |
 | **Pads de las filas** | Pulsa uno para que entre en el siguiente compás. Pulsa el que suena para pararlo. Con la música parada, el cambio es inmediato. |
 | **Vol** | Volumen de cada fila, del teclado y de la percusión. Al mínimo, el canal se apaga. |
 | **Mute** | Silencia una fila sin pararla, así vuelve a entrar en su sitio. |
-| **REC** | Espera al siguiente compás y graba 2 compases. Si la música está parada, la arranca. Púlsalo otra vez durante la grabación para cancelarla. |
+| **REC** (`R`) | Espera al siguiente compás y graba 2 compases. Si la música está parada, la arranca. Púlsalo otra vez durante la grabación para cancelarla. |
 | **Borrar** | Vacía el loop grabado. |
 | **Filtro** | Hacia la izquierda deja solo los graves, hacia la derecha solo los agudos y en el centro no filtra. |
 | **Reverb**, **Eco teclado**, **Volumen** | Cantidad de reverb, eco para lo que toques en el teclado y volumen general. |
+
+**Tu sesión se guarda sola** en el navegador: al volver y pulsar ON, la mesa está como la dejaste (pads, volúmenes, efectos, tempo y loop grabado), parada hasta que des Play.
 
 **Knobs:** arrástralos hacia arriba o hacia la derecha para subir (con Mayús, más fino). También funcionan con la rueda del ratón y las flechas. Doble clic los devuelve a su valor inicial.
 
@@ -45,6 +48,8 @@ No hay que instalar nada: pulsa **ON**, luego **Play**, y empieza a encender pad
 |---|---|
 | `A` `S` `D` `F` `G` `H` `J` `K` | Teclado: La Do Re Mi Sol La Do Re |
 | `Z` `X` `C` `V` | Bombo, caja, platillo, palmada |
+| `Espacio` | Play / Stop |
+| `R` | Grabar loop (o cancelar la grabación) |
 
 Se usa la posición física de la tecla, así que funciona con cualquier distribución de teclado. Las teclas no hacen nada mientras escribes el BPM.
 
