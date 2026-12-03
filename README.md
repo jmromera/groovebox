@@ -1,60 +1,89 @@
 # Groovebox
 
-Mesa de loops en el navegador, para uso personal: cuatro filas de patrones que siempre combinan
-(La menor, Am – F – C – G), teclado y percusión en directo, grabación de loops con overdub y efectos maestros.
-Todo el sonido está sintetizado con Tone.js; no hay samples.
+[![Publicar en GitHub Pages](https://github.com/jmromera/groovebox/actions/workflows/pages.yml/badge.svg)](https://github.com/jmromera/groovebox/actions/workflows/pages.yml)
 
-## Arrancar
+Una mesa de loops para el navegador. Lanzas patrones de batería, bajo, acordes y melodía que siempre combinan, tocas encima con el teclado y la percusión, grabas tu propio loop y lo pasas por un filtro de DJ.
 
-```bash
-npm install
-npm run dev      # abre http://localhost:5173 y pulsa ON
-npm test         # tests unitarios (Vitest)
-npm run build    # comprobación de tipos + build de producción
-```
+### ▶ [Pruébala en jmromera.github.io/groovebox](https://jmromera.github.io/groovebox/)
 
-Hace falta Node 20 o superior. Cada push a `main` pasa los tests y publica la web en GitHub Pages: https://jmromera.github.io/groovebox/
+No hay que instalar nada: pulsa **ON**, luego **Play**, y empieza a encender pads. Funciona en el ordenador y en el móvil.
 
-El botón **ON** desbloquea el audio; el navegador (sobre todo iOS) solo deja arrancarlo tras un toque.
+<p align="center">
+  <img src="docs/img/groovebox.png" alt="La groovebox en el ordenador: cuatro filas de pads de colores, knobs de volumen, panel de efectos, teclado de colores, pads de percusión y botón de grabar" width="720">
+  &nbsp;
+  <img src="docs/img/groovebox-movil.png" alt="La misma groovebox en el móvil, con las filas apiladas" width="210">
+</p>
+
+## Qué hace
+
+- **4 filas con 4 variaciones cada una.** Batería (pop, disco, hip-hop, breakbeat), bajo, acordes y melodía. Todo va en La menor sobre la progresión Am – F – C – G, así que cualquier combinación suena bien.
+- **Cambios a tiempo.** Lo que pulsas entra al empezar el siguiente compás, nunca a destiempo. Mientras espera, el pad parpadea.
+- **Teclado y percusión en directo.** 8 notas de la pentatónica (no hay ninguna que desafine) y 4 golpes: bombo, caja, platillo y palmada.
+- **Grabación de loops.** Graba 2 compases de lo que toques, ajustado a semicorcheas, y lo repite. Puedes grabar encima tantas veces como quieras.
+- **Efectos.** Filtro de DJ (graves ↔ agudos), reverb, eco para el teclado y volumen por canal y general.
+- **Sin samples.** Cada sonido se sintetiza en el momento con [Tone.js](https://tonejs.github.io/).
 
 ## Cómo se usa
 
-- **Play / Stop**, **BPM** (60–180, con − / +, escribiendo el número o con **Tap**). Los 16 LEDs marcan la semicorchea.
-- **Filas** (Batería, Bajo, Acordes, Melodía): pulsa un pad y entra al empezar el siguiente compás; mientras espera, parpadea.
-  Pulsar el pad que suena lo para en el siguiente compás. Con el transporte parado, el cambio es inmediato.
-- **Volúmenes**: knob **Vol** en cada fila, en el teclado y en la percusión, y **Volumen** general en el panel de efectos.
-  Al mínimo, el canal queda en silencio. **Mute** silencia la fila.
-- **REC**: espera al siguiente compás, graba 2 compases de teclado y percusión (cuantizado a semicorcheas) y los repite.
-  Pulsa REC otra vez para grabar encima. **Borrar** vacía el loop. Si el transporte está parado, REC lo arranca.
-- **Efectos**: knob **Filtro** (izquierda = graves, centro = abierto, derecha = agudos), **Reverb** y **Eco teclado**.
+| Control | Qué hace |
+|---|---|
+| **Play / Stop** | Arranca y para. Stop vuelve al principio y conserva el loop grabado. |
+| **BPM** | Tempo entre 60 y 180: con − / +, escribiendo el número o pulsando **Tap** al ritmo. |
+| **Pads de las filas** | Pulsa uno para que entre en el siguiente compás. Pulsa el que suena para pararlo. Con la música parada, el cambio es inmediato. |
+| **Vol** | Volumen de cada fila, del teclado y de la percusión. Al mínimo, el canal se apaga. |
+| **Mute** | Silencia una fila sin pararla, así vuelve a entrar en su sitio. |
+| **REC** | Espera al siguiente compás y graba 2 compases. Si la música está parada, la arranca. Púlsalo otra vez durante la grabación para cancelarla. |
+| **Borrar** | Vacía el loop grabado. |
+| **Filtro** | Hacia la izquierda deja solo los graves, hacia la derecha solo los agudos y en el centro no filtra. |
+| **Reverb**, **Eco teclado**, **Volumen** | Cantidad de reverb, eco para lo que toques en el teclado y volumen general. |
 
-Knobs: arrastra arriba/abajo (con Mayús, más fino), usa la rueda o las flechas; doble clic para volver al valor inicial.
+**Knobs:** arrástralos hacia arriba o hacia la derecha para subir (con Mayús, más fino). También funcionan con la rueda del ratón y las flechas. Doble clic los devuelve a su valor inicial.
 
-## Mapa de teclas
+### Teclas
 
 | Teclas | Acción |
 |---|---|
-| `A` `S` `D` `F` `G` `H` `J` `K` | Teclado: A C D E G A C D (pentatónica de La menor) |
+| `A` `S` `D` `F` `G` `H` `J` `K` | Teclado: La Do Re Mi Sol La Do Re |
 | `Z` `X` `C` `V` | Bombo, caja, platillo, palmada |
 
-Las teclas no hacen nada mientras escribes en el campo de BPM. Se usa la posición física de la tecla, así que funciona con cualquier distribución de teclado.
+Se usa la posición física de la tecla, así que funciona con cualquier distribución de teclado. Las teclas no hacen nada mientras escribes el BPM.
 
-## Estructura
+## Desarrollo
+
+Hace falta Node 20 o superior.
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm test         # tests unitarios (Vitest)
+npm run build    # comprobación de tipos + build de producción en dist/
+```
+
+Cada push a `main` pasa los tests y, si están en verde, publica la web en GitHub Pages ([workflow](.github/workflows/pages.yml)).
+
+### Cómo está hecho
+
+- **Vite + TypeScript, sin framework de UI.** La interfaz es DOM directo.
+- **Un bus maestro común.** Todo el audio entra por canales con volumen y mute, y después pasa por el filtro, la reverb, el limiter y el volumen general.
+- **El paso actual se calcula a partir de los ticks del transporte de Tone.** Por eso los patrones de 4 compases siguen alineados con los acordes aunque cambies de variación a mitad.
+- **Los patrones son texto.** `x` es un golpe, `.` un silencio y `-` mantiene la nota; las notas van como grados relativos al acorde. Para añadir una variación basta con escribir una línea en [`src/patterns/`](src/patterns/). El formato está en [`types.ts`](src/patterns/types.ts).
+- **La lógica musical no depende de Tone.** El parseo, el cálculo de pasos, la cuantización y el grabador se prueban con Vitest, sin navegador.
 
 ```
 src/
   audio/       bus maestro, motor e instrumentos sintetizados
   sequencer/   reloj, cálculo de pasos, cuantización, grabador, tap tempo
-  patterns/    teoría (La menor) y patrones como datos de texto
-  ui/          interfaz DOM (sin framework)
+  patterns/    teoría (La menor) y patrones como texto
+  ui/          interfaz
   app.ts       controlador que une todo
 tests/         tests de la lógica pura
-docs/          ADRs y roadmap
+docs/          decisiones de arquitectura (adr/) y roadmap
 specs/         especificación de cada fase
 ```
 
-Los patrones están en `src/patterns/*.ts` como texto (`x` golpe, `.` silencio, `-` mantener; grados relativos al acorde).
-Para crear uno nuevo, añádelo a la lista: el formato se explica en [`src/patterns/types.ts`](src/patterns/types.ts).
+Las decisiones de diseño están en [`docs/adr/`](docs/adr/) y lo que viene después, en el [roadmap](docs/roadmap.md):
+- un **modo canción** para cargar un audio y cambiarle velocidad, tono y filtro, hacer bucles A-B, quitar la voz y sincronizarlo con la mesa;
+- un **importador local** de audio.
 
 ## Licencia
 
